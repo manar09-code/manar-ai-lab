@@ -1,0 +1,17 @@
+
+# Local datasets and generated data
+data/
+outputs/
+rag/data/chunks.json
+rag/embeddings/faiss.index
+rag/embeddings/metadata.json
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# RAG source knowledge base
+!rag/data/
+!rag/data/__init__.py
+!rag/data/build_chunks.py
+!rag/data/*.md
