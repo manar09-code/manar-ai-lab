@@ -1,0 +1,14 @@
+torch
+torchvision
+torchaudio
+transformers
+accelerate
+peft
+trl
+datasets
+bitsandbytes
+sentence-transformers
+faiss-cpu
+pandas
+fastapi
+uvicorn
