@@ -68,6 +68,35 @@ class QwenAgent:
             skip_special_tokens=True,
         ).strip()
 
+    def generate_direct(self, prompt: str):
+        if torch.cuda.is_available():
+            torch.cuda.reset_peak_memory_stats()
+
+        start = time.perf_counter()
+
+        messages = [
+            {
+                "role": "user",
+                "content": prompt,
+            }
+        ]
+
+        answer = self._generate(messages)
+
+        elapsed = time.perf_counter() - start
+
+        peak_vram = (
+            torch.cuda.max_memory_allocated() / (1024 ** 3)
+            if torch.cuda.is_available()
+            else 0.0
+        )
+
+        return {
+            "answer": answer,
+            "generation_time_seconds": elapsed,
+            "peak_vram_gb": peak_vram,
+        }
+
     def run(self, question: str):
         messages = [
             {
