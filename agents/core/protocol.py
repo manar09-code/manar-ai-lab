@@ -2,31 +2,39 @@ import json
 
 
 def parse_tool_call(text: str):
-    """Extract a JSON tool call from model output."""
+    """Extract a valid JSON tool call from model output."""
 
     text = text.strip()
 
-    if not text.startswith("{") or not text.endswith("}"):
+    if not text:
         return None
 
-    try:
-        payload = json.loads(text)
-    except json.JSONDecodeError:
-        return None
+    decoder = json.JSONDecoder()
 
-    if not isinstance(payload, dict):
-        return None
+    for index, char in enumerate(text):
+        if char != "{":
+            continue
 
-    if "tool" not in payload or "arguments" not in payload:
-        return None
+        try:
+            payload, _ = decoder.raw_decode(text[index:])
+        except json.JSONDecodeError:
+            continue
 
-    if not isinstance(payload["tool"], str):
-        return None
+        if not isinstance(payload, dict):
+            continue
 
-    if not isinstance(payload["arguments"], dict):
-        return None
+        if "tool" not in payload or "arguments" not in payload:
+            continue
 
-    return payload
+        if not isinstance(payload["tool"], str):
+            continue
+
+        if not isinstance(payload["arguments"], dict):
+            continue
+
+        return payload
+
+    return None
 
 
 def format_tool_result(tool_name: str, result):

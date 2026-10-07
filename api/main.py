@@ -1,6 +1,11 @@
-from fastapi import FastAPI
+import logging
+import time
+import uuid
+
+from fastapi import Depends, FastAPI, Request
 
 from agents.core.qwen_agent import QwenAgent
+from api.auth import require_api_key
 from api.schemas import (
     AgentRequest,
     AgentResponse,
@@ -16,7 +21,46 @@ app = FastAPI(
 )
 
 
-agent = QwenAgent()
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s %(message)s",
+)
+
+logger = logging.getLogger("manar-ai-lab")
+
+_agent = None
+
+
+def get_agent():
+    global _agent
+
+    if _agent is None:
+        _agent = QwenAgent()
+
+    return _agent
+
+
+@app.middleware("http")
+async def request_logging_middleware(request: Request, call_next):
+    request_id = str(uuid.uuid4())
+    start = time.perf_counter()
+
+    response = await call_next(request)
+
+    elapsed = time.perf_counter() - start
+
+    response.headers["X-Request-ID"] = request_id
+
+    logger.info(
+        "request_id=%s method=%s path=%s status=%s latency_ms=%.2f",
+        request_id,
+        request.method,
+        request.url.path,
+        response.status_code,
+        elapsed * 1000,
+    )
+
+    return response
 
 
 @app.get("/health")
@@ -28,8 +72,8 @@ def health():
 
 
 @app.post("/generate", response_model=GenerateResponse)
-def generate(request: GenerateRequest):
-    result = agent.generate_direct(request.prompt)
+def generate(request: GenerateRequest, _: None = Depends(require_api_key)):
+    result = get_agent().generate_direct(request.prompt)
 
     return GenerateResponse(
         answer=result["answer"],
@@ -39,13 +83,17 @@ def generate(request: GenerateRequest):
 
 
 @app.post("/agent", response_model=AgentResponse)
-def run_agent(request: AgentRequest):
-    result = agent.run(request.question)
+def run_agent(request: AgentRequest, _: None = Depends(require_api_key)):
+    result = get_agent().run(
+        request.question,
+        max_tool_calls=request.max_tool_calls,
+    )
 
     return AgentResponse(
         answer=result["answer"],
         tool_used=result["tool_used"],
         tool_calls=result["tool_calls"],
+        tool_history=result["tool_history"],
         generation_time=result["generation_time_seconds"],
         peak_vram_gb=result["peak_vram_gb"],
     )

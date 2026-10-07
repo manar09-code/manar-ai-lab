@@ -97,19 +97,42 @@ class QwenAgent:
             "peak_vram_gb": peak_vram,
         }
 
-    def run(self, question: str):
+    def run(self, question: str, max_tool_calls: int = 3):
+        if not isinstance(max_tool_calls, int) or max_tool_calls < 1:
+            raise ValueError("max_tool_calls must be a positive integer")
+
         messages = [
             {
                 "role": "system",
                 "content": (
                     "You are a tool-using AI agent. "
                     "You have access to the tools listed below. "
+                    "Use the tools whenever they are required to solve the user's request. "
+                    "For questions requiring information from the internal knowledge base, "
+                    "you MUST use the rag_search tool. "
+                    "For arithmetic or numerical calculations, you MUST use the calculator tool "
+                    "instead of calculating mentally. "
+                    "If the request requires both information retrieval and calculation, "
+                    "use the required tools in sequence and continue until the entire request "
+                    "is solved. "
+                    "After every tool result, reassess the original question and determine "
+                    "whether another tool is required. "
+                    "If rag_search returns found=false, the internal knowledge base does not "
+                    "contain enough relevant information. Do not answer that part from your "
+                    "own knowledge and do not invent missing information. "
+                    "Instead, clearly state that the internal knowledge base does not contain "
+                    "the requested information. "
                     "If a tool is required, respond ONLY with valid JSON "
                     "in this exact format: "
                     '{"tool":"tool_name","arguments":{"key":"value"}}. '
-                    "If no tool is required, answer the user normally. "
-                    "Never invent tool results.\\n\\n"
-                    f"AVAILABLE TOOLS:\\n{self._tool_descriptions()}"
+                    "Only provide a final natural-language answer when all required tool work "
+                    "is complete. "
+                    "Never invent tool results. "
+                    "Example: if the user asks for a fact from the knowledge base and then "
+                    "asks for arithmetic using that fact, first call rag_search, then call "
+                    "calculator using the retrieved value, then provide the final answer. "
+                    "Do not perform that arithmetic yourself when the calculator tool is available. "
+                    f"AVAILABLE TOOLS:\n{self._tool_descriptions()}"
                 ),
             },
             {
@@ -121,66 +144,132 @@ class QwenAgent:
         if torch.cuda.is_available():
             torch.cuda.reset_peak_memory_stats()
 
-        start = time.perf_counter()
+        start_time = time.perf_counter()
 
-        first_response = self._generate(messages)
+        tool_calls = 0
+        tool_history = []
 
-        tool_call = parse_tool_call(first_response)
+        while tool_calls < max_tool_calls:
+            response = self._generate(messages)
+            tool_call = parse_tool_call(response)
 
-        if tool_call is None:
-            elapsed = time.perf_counter() - start
+            if tool_call is None:
+                elapsed = time.perf_counter() - start_time
 
-            peak_vram = (torch.cuda.max_memory_allocated() / (1024 ** 3)) if torch.cuda.is_available() else 0.0
+                peak_vram = (
+                    torch.cuda.max_memory_allocated() / (1024 ** 3)
+                    if torch.cuda.is_available()
+                    else 0.0
+                )
 
-            return {
-                "answer": first_response,
-                "tool_used": None,
-                "tool_calls": 0,
-                "generation_time_seconds": elapsed,
-                "peak_vram_gb": peak_vram,
-            }
+                return {
+                    "answer": response,
+                    "tool_used": (
+                        tool_history[-1]["tool"]
+                        if tool_history
+                        else None
+                    ),
+                    "tool_calls": tool_calls,
+                    "tool_history": tool_history,
+                    "generation_time_seconds": elapsed,
+                    "peak_vram_gb": peak_vram,
+                }
 
-        tool_name = tool_call["tool"]
-        arguments = tool_call["arguments"]
+            tool_name = tool_call["tool"]
+            arguments = tool_call["arguments"]
 
-        tool_result = self.registry.execute(
-            tool_name,
-            **arguments,
-        )
+            try:
+                tool_result = self.registry.execute(
+                    tool_name,
+                    **arguments,
+                )
+                error = None
+            except Exception as exc:
+                tool_result = None
+                error = f"{type(exc).__name__}: {exc}"
 
-        messages.append(
-            {
-                "role": "assistant",
-                "content": first_response,
-            }
-        )
+            tool_calls += 1
 
-        messages.append(
-            {
-                "role": "user",
-                "content": (
-                    "Tool execution result:\n"
-                    + format_tool_result(tool_name, tool_result)
-                    + "\n\nProvide the final answer to the original question."
-                ),
-            }
-        )
+            tool_history.append(
+                {
+                    "tool": tool_name,
+                    "arguments": arguments,
+                    "result": tool_result,
+                    "error": error,
+                }
+            )
 
-        final_response = self._generate(messages)
+            messages.append(
+                {
+                    "role": "assistant",
+                    "content": response,
+                }
+            )
 
-        elapsed = time.perf_counter() - start
+            if error is not None:
+                result_text = json.dumps(
+                    {
+                        "tool": tool_name,
+                        "error": error,
+                    },
+                    ensure_ascii=False,
+                )
+            else:
+                result_text = format_tool_result(
+                    tool_name,
+                    tool_result,
+                )
 
-        peak_vram = (torch.cuda.max_memory_allocated() / (1024 ** 3)) if torch.cuda.is_available() else 0.0
+            if tool_calls >= max_tool_calls:
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": (
+                            "Tool execution result:\n"
+                            + result_text
+                            + "\n\n"
+                            "The maximum number of tool calls has been reached. "
+                            "Provide the best final answer to the original question "
+                            "using only the information available so far."
+                        ),
+                    }
+                )
 
-        return {
-            "answer": final_response,
-            "tool_used": tool_name,
-            "tool_calls": 1,
-            "tool_arguments": arguments,
-            "tool_result": tool_result,
-            "generation_time_seconds": elapsed,
-            "peak_vram_gb": peak_vram,
-        }
+                final_response = self._generate(messages)
+
+                elapsed = time.perf_counter() - start_time
+
+                peak_vram = (
+                    torch.cuda.max_memory_allocated() / (1024 ** 3)
+                    if torch.cuda.is_available()
+                    else 0.0
+                )
+
+                return {
+                    "answer": final_response,
+                    "tool_used": tool_history[-1]["tool"],
+                    "tool_calls": tool_calls,
+                    "tool_history": tool_history,
+                    "generation_time_seconds": elapsed,
+                    "peak_vram_gb": peak_vram,
+                }
+
+            messages.append(
+                {
+                    "role": "user",
+                    "content": (
+                        "Tool execution result:\n"
+                        + result_text
+                        + "\n\n"
+                        "Continue solving the original question. "
+                        "If another tool is required, respond ONLY with the "
+                        "tool-call JSON format. Otherwise provide the final answer."
+                    ),
+                }
+            )
+
+        raise RuntimeError("Agent terminated unexpectedly.")
+
 
 
 if __name__ == "__main__":

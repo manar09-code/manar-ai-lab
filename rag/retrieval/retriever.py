@@ -9,6 +9,7 @@ INDEX_FILE = Path("rag/embeddings/faiss.index")
 METADATA_FILE = Path("rag/embeddings/metadata.json")
 
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+DEFAULT_SIMILARITY_THRESHOLD = 0.30
 
 
 class Retriever:
@@ -29,7 +30,13 @@ class Retriever:
         self,
         query: str,
         top_k: int = 3,
+        similarity_threshold: float = DEFAULT_SIMILARITY_THRESHOLD,
     ) -> list[dict]:
+        if not query or not query.strip():
+            raise ValueError("query must not be empty")
+
+        if similarity_threshold < -1.0 or similarity_threshold > 1.0:
+            raise ValueError("similarity_threshold must be between -1.0 and 1.0")
         query_embedding = self.model.encode(
             [query],
             convert_to_numpy=True,
@@ -50,12 +57,19 @@ class Retriever:
             if index_id < 0:
                 continue
 
+            score = float(score)
+
+            if score < similarity_threshold:
+                continue
+
             chunk = self.metadata[index_id].copy()
 
-            chunk["rank"] = rank
-            chunk["score"] = float(score)
+            chunk["score"] = score
 
             results.append(chunk)
+
+        for rank, chunk in enumerate(results, start=1):
+            chunk["rank"] = rank
 
         return results
 

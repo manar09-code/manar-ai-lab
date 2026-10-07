@@ -33,4 +33,48 @@ class ToolRegistry:
         return list(self._tools.values())
 
     def execute(self, name: str, **kwargs):
-        return self.get(name).execute(**kwargs)
+        tool = self.get(name)
+
+        parameters = tool.parameters.get("properties", {})
+        required = tool.parameters.get("required", [])
+
+        for field in required:
+            if field not in kwargs:
+                raise ValueError(
+                    f"Missing required argument: {field}"
+                )
+
+        allowed = set(parameters)
+
+        unexpected = set(kwargs) - allowed
+        if unexpected:
+            raise ValueError(
+                f"Unexpected arguments: {sorted(unexpected)}"
+            )
+
+        for field, value in kwargs.items():
+            schema = parameters.get(field, {})
+
+            expected_type = schema.get("type")
+
+            if expected_type == "string" and not isinstance(value, str):
+                raise TypeError(
+                    f"Argument '{field}' must be a string"
+                )
+
+            if expected_type == "integer" and (
+                isinstance(value, bool) or not isinstance(value, int)
+            ):
+                raise TypeError(
+                    f"Argument '{field}' must be an integer"
+                )
+
+        if name == "rag_search":
+            top_k = kwargs.get("top_k", 3)
+
+            if not 1 <= top_k <= 5:
+                raise ValueError(
+                    "rag_search top_k must be between 1 and 5"
+                )
+
+        return tool.execute(**kwargs)

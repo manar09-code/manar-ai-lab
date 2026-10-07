@@ -6,19 +6,21 @@ from pathlib import Path
 from agents.core.qwen_agent import QwenAgent
 
 
-OUTPUT_FILE = Path("outputs/evaluation/008-agent-evaluation.json")
+OUTPUT_FILE = Path("outputs/evaluation/011-agent-evaluation.json")
 
 
 TEST_CASES = [
     {
         "id": "calculator",
         "question": "What is 17.5% of 842?",
-        "expected_tool": "calculator",
+        "expected_tools": ["calculator"],
+        "answer_terms": ["147.35"],
     },
     {
         "id": "direct_answer",
         "question": "Explain what a REST API is.",
-        "expected_tool": None,
+        "expected_tools": [],
+        "answer_terms": ["http", "stateless"],
     },
     {
         "id": "rag_grounded",
@@ -26,15 +28,17 @@ TEST_CASES = [
             "According to the internal knowledge base, "
             "how does QLoRA reduce GPU memory usage?"
         ),
-        "expected_tool": "rag_search",
+        "expected_tools": ["rag_search"],
+        "answer_terms": ["4-bit", "nf4", "bf16"],
     },
     {
         "id": "rag_unknown",
         "question": (
             "According to the internal knowledge base, "
-            "what optimizer was used during Qwen3 training?"
+            "what is the capital of Tunisia?"
         ),
-        "expected_tool": "rag_search",
+        "expected_tools": ["rag_search"],
+        "answer_terms": ["does not contain", "information"],
     },
     {
         "id": "rag_inference",
@@ -42,57 +46,38 @@ TEST_CASES = [
             "According to the internal knowledge base, "
             "how should LLM inference performance be measured?"
         ),
-        "expected_tool": "rag_search",
+        "expected_tools": ["rag_search"],
+        "answer_terms": ["latency", "tokens per second", "gpu memory"],
+    },
+    {
+        "id": "multi_step",
+        "question": (
+            "According to the internal knowledge base, how many bits does "
+            "QLoRA use for loading the base model? Then calculate that "
+            "number squared."
+        ),
+        "expected_tools": ["rag_search", "calculator"],
+        "answer_terms": ["4", "16"],
     },
 ]
 
 
-def check_answer(test_id: str, answer: str) -> bool:
+def check_answer(test_case: dict, answer: str) -> bool:
     answer_lower = answer.lower()
 
-    checks = {
-        "calculator": [
-            "147.35",
-        ],
-        "direct_answer": [
-            "http",
-            "stateless",
-        ],
-        "rag_grounded": [
-            "4-bit",
-            "nf4",
-        ],
-        "rag_unknown": [
-            "not",
-            "mention",
-        ],
-        "rag_inference": [
-            "latency",
-            "tokens per second",
-            "gpu memory",
-        ],
-    }
-
-    required = checks[test_id]
-
-    if test_id == "rag_grounded":
-        return (
-            all(term.lower() in answer_lower for term in required)
-            and ("bf16" in answer_lower or "bfloat16" in answer_lower)
-        )
-
-    return all(term.lower() in answer_lower for term in required)
-
+    return all(
+        term.lower() in answer_lower
+        for term in test_case["answer_terms"]
+    )
 
 
 def main() -> None:
     agent = QwenAgent()
-
     results = []
 
     print()
     print("=" * 80)
-    print("EXPERIMENT 008: TOOL-USING AGENT EVALUATION")
+    print("EXPERIMENT 011: HARDENED TOOL-USING AGENT EVALUATION")
     print("=" * 80)
 
     for test in TEST_CASES:
@@ -106,22 +91,28 @@ def main() -> None:
         result = agent.run(test["question"])
         wall_time = time.perf_counter() - start
 
-        actual_tool = result["tool_used"]
-        expected_tool = test["expected_tool"]
+        actual_tools = [
+            item["tool"]
+            for item in result.get("tool_history", [])
+        ]
 
-        tool_selection_correct = actual_tool == expected_tool
-        answer_check_passed = check_answer(test["id"], result["answer"])
+        expected_tools = test["expected_tools"]
+
+        tool_sequence_correct = actual_tools == expected_tools
+        answer_check_passed = check_answer(
+            test,
+            result["answer"],
+        )
 
         record = {
             "id": test["id"],
             "question": test["question"],
-            "expected_tool": expected_tool,
-            "actual_tool": actual_tool,
-            "tool_selection_correct": tool_selection_correct,
+            "expected_tools": expected_tools,
+            "actual_tools": actual_tools,
+            "tool_sequence_correct": tool_sequence_correct,
             "answer_check_passed": answer_check_passed,
             "tool_calls": result["tool_calls"],
-            "tool_arguments": result.get("tool_arguments"),
-            "tool_result": result.get("tool_result"),
+            "tool_history": result.get("tool_history", []),
             "generation_time_seconds": result["generation_time_seconds"],
             "wall_time_seconds": wall_time,
             "peak_vram_gb": result["peak_vram_gb"],
@@ -130,41 +121,70 @@ def main() -> None:
 
         results.append(record)
 
-        print(f"Expected tool: {expected_tool}")
-        print(f"Actual tool:   {actual_tool}")
-        print(f"Selection:     {'PASS' if tool_selection_correct else 'FAIL'}")
-        print(f"Answer check:  {'PASS' if answer_check_passed else 'FAIL'}")
-        print(f"Tool calls:    {result['tool_calls']}")
-        print(f"Latency:       {result['generation_time_seconds']:.2f}s")
-        print(f"Peak VRAM:     {result['peak_vram_gb']:.2f} GB")
-        print(f"Answer:        {result['answer']}")
+        print(f"Expected tools: {expected_tools}")
+        print(f"Actual tools:   {actual_tools}")
+        print(
+            f"Tool sequence:  "
+            f"{'PASS' if tool_sequence_correct else 'FAIL'}"
+        )
+        print(
+            f"Answer check:   "
+            f"{'PASS' if answer_check_passed else 'FAIL'}"
+        )
+        print(f"Tool calls:     {result['tool_calls']}")
+        print(
+            f"Latency:        "
+            f"{result['generation_time_seconds']:.2f}s"
+        )
+        print(
+            f"Peak VRAM:      "
+            f"{result['peak_vram_gb']:.2f} GB"
+        )
+        print(f"Answer:         {result['answer']}")
 
-    selection_accuracy = (
-        sum(r["tool_selection_correct"] for r in results) / len(results)
+    sequence_accuracy = (
+        sum(r["tool_sequence_correct"] for r in results)
+        / len(results)
     )
 
     answer_accuracy = (
-        sum(r["answer_check_passed"] for r in results) / len(results)
+        sum(r["answer_check_passed"] for r in results)
+        / len(results)
     )
 
-    latencies = [r["generation_time_seconds"] for r in results]
-    peak_vram = [r["peak_vram_gb"] for r in results]
+    latencies = [
+        r["generation_time_seconds"]
+        for r in results
+    ]
+
+    peak_vram = [
+        r["peak_vram_gb"]
+        for r in results
+    ]
 
     summary = {
-        "experiment": "008-agent-tools",
+        "experiment": "011-hardened-agent",
         "num_tests": len(results),
-        "tool_selection_accuracy": selection_accuracy,
-        "tool_selection_correct": sum(
-            r["tool_selection_correct"] for r in results
+        "tool_sequence_accuracy": sequence_accuracy,
+        "tool_sequence_correct": sum(
+            r["tool_sequence_correct"]
+            for r in results
         ),
         "answer_checks_passed": sum(
-            r["answer_check_passed"] for r in results
+            r["answer_check_passed"]
+            for r in results
         ),
         "answer_check_accuracy": answer_accuracy,
-        "average_generation_time_seconds": statistics.mean(latencies),
-        "median_generation_time_seconds": statistics.median(latencies),
+        "average_generation_time_seconds": statistics.mean(
+            latencies
+        ),
+        "median_generation_time_seconds": statistics.median(
+            latencies
+        ),
+        "average_peak_vram_gb": statistics.mean(
+            peak_vram
+        ),
         "max_peak_vram_gb": max(peak_vram),
-        "average_peak_vram_gb": statistics.mean(peak_vram),
     }
 
     output = {
@@ -175,7 +195,12 @@ def main() -> None:
     OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
 
     with OUTPUT_FILE.open("w", encoding="utf-8") as f:
-        json.dump(output, f, indent=2, ensure_ascii=False)
+        json.dump(
+            output,
+            f,
+            indent=2,
+            ensure_ascii=False,
+        )
 
     print()
     print("=" * 80)
@@ -183,9 +208,9 @@ def main() -> None:
     print("=" * 80)
     print(f"Tests:              {summary['num_tests']}")
     print(
-        f"Tool selection:     "
-        f"{summary['tool_selection_correct']}/{summary['num_tests']} "
-        f"({summary['tool_selection_accuracy'] * 100:.1f}%)"
+        f"Tool sequence:      "
+        f"{summary['tool_sequence_correct']}/{summary['num_tests']} "
+        f"({summary['tool_sequence_accuracy'] * 100:.1f}%)"
     )
     print(
         f"Answer checks:      "

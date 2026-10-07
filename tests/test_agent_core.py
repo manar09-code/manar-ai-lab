@@ -1,0 +1,209 @@
+import unittest
+
+from agents.core.protocol import parse_tool_call
+from agents.core.qwen_agent import QwenAgent
+from agents.core.tool_registry import ToolRegistry
+from agents.tools.calculator import calculate
+
+
+class FakeRegistry:
+    def __init__(self):
+        self.calls = []
+
+    def list_tools(self):
+        return []
+
+    def execute(self, name, **kwargs):
+        self.calls.append((name, kwargs))
+
+        if name == "calculator":
+            return calculate(kwargs["expression"])
+
+        if name == "failing_tool":
+            raise ValueError("intentional tool failure")
+
+        raise KeyError(f"Unknown tool: {name}")
+
+
+class FakeAgent(QwenAgent):
+    def __init__(self, responses):
+        self.registry = FakeRegistry()
+        self.responses = iter(responses)
+
+    def _tool_descriptions(self):
+        return "[]"
+
+    def _generate(self, messages):
+        return next(self.responses)
+
+
+class TestProtocol(unittest.TestCase):
+    def test_direct_json_tool_call(self):
+        result = parse_tool_call(
+            '{"tool":"calculator","arguments":{"expression":"4*4"}}'
+        )
+        self.assertEqual(
+            result,
+            {
+                "tool": "calculator",
+                "arguments": {"expression": "4*4"},
+            },
+        )
+
+    def test_embedded_json_tool_call(self):
+        result = parse_tool_call(
+            'Use the calculator:\n'
+            '{"tool":"calculator","arguments":{"expression":"4*4"}}'
+        )
+        self.assertIsNotNone(result)
+        self.assertEqual(result["tool"], "calculator")
+
+    def test_invalid_tool_call(self):
+        self.assertIsNone(parse_tool_call("not a tool call"))
+
+
+class TestCalculator(unittest.TestCase):
+    def test_calculation(self):
+        self.assertEqual(calculate("12 * 5"), 60)
+
+    def test_rejects_unsupported_expression(self):
+        with self.assertRaises(ValueError):
+            calculate("2 + unknown")
+
+
+class TestToolRegistry(unittest.TestCase):
+    def setUp(self):
+        from agents.core.register_tools import create_registry
+
+        self.registry = create_registry()
+
+    def test_missing_argument(self):
+        with self.assertRaises(ValueError):
+            self.registry.execute("calculator")
+
+    def test_unknown_tool(self):
+        with self.assertRaises(KeyError):
+            self.registry.execute("unknown", value="x")
+
+    def test_unexpected_argument(self):
+        with self.assertRaises(ValueError):
+            self.registry.execute(
+                "calculator",
+                expression="2 + 2",
+                extra="value",
+            )
+
+    def test_rag_top_k_limit(self):
+        with self.assertRaises(ValueError):
+            self.registry.execute(
+                "rag_search",
+                query="QLoRA",
+                top_k=20,
+            )
+
+    def test_rag_top_k_type(self):
+        with self.assertRaises(TypeError):
+            self.registry.execute(
+                "rag_search",
+                query="QLoRA",
+                top_k="3",
+            )
+
+
+class TestAgent(unittest.TestCase):
+    def test_direct_answer(self):
+        agent = FakeAgent(["The answer is 42."])
+
+        result = agent.run("What is the answer?")
+
+        self.assertEqual(result["answer"], "The answer is 42.")
+        self.assertEqual(result["tool_calls"], 0)
+        self.assertEqual(result["tool_used"], None)
+
+    def test_single_tool_call(self):
+        agent = FakeAgent(
+            [
+                '{"tool":"calculator","arguments":{"expression":"12*5"}}',
+                "The result is 60.",
+            ]
+        )
+
+        result = agent.run("Calculate 12*5")
+
+        self.assertEqual(result["tool_calls"], 1)
+        self.assertEqual(result["tool_used"], "calculator")
+        self.assertEqual(result["tool_history"][0]["result"], 60)
+        self.assertEqual(result["answer"], "The result is 60.")
+
+    def test_multi_step_tool_calls(self):
+        agent = FakeAgent(
+            [
+                '{"tool":"calculator","arguments":{"expression":"4*4"}}',
+                '{"tool":"calculator","arguments":{"expression":"16+2"}}',
+                "The final result is 18.",
+            ]
+        )
+
+        result = agent.run("Perform two calculations.", max_tool_calls=3)
+
+        self.assertEqual(result["tool_calls"], 2)
+        self.assertEqual(
+            [item["tool"] for item in result["tool_history"]],
+            ["calculator", "calculator"],
+        )
+        self.assertEqual(
+            [item["result"] for item in result["tool_history"]],
+            [16, 18],
+        )
+        self.assertEqual(result["answer"], "The final result is 18.")
+
+    def test_max_tool_call_limit(self):
+        agent = FakeAgent(
+            [
+                '{"tool":"calculator","arguments":{"expression":"1+1"}}',
+                '{"tool":"calculator","arguments":{"expression":"2+2"}}',
+                "Maximum reached.",
+            ]
+        )
+
+        result = agent.run("Keep calculating.", max_tool_calls=2)
+
+        self.assertEqual(result["tool_calls"], 2)
+        self.assertEqual(
+            [item["result"] for item in result["tool_history"]],
+            [2, 4],
+        )
+        self.assertEqual(result["answer"], "Maximum reached.")
+
+    def test_tool_error_is_captured(self):
+        agent = FakeAgent(
+            [
+                '{"tool":"failing_tool","arguments":{}}',
+                "The tool failed, so I cannot complete that operation.",
+            ]
+        )
+
+        result = agent.run("Use the failing tool.")
+
+        self.assertEqual(result["tool_calls"], 1)
+        self.assertEqual(
+            result["tool_history"][0]["error"],
+            "ValueError: intentional tool failure",
+        )
+        self.assertIsNone(result["tool_history"][0]["result"])
+
+    def test_invalid_max_tool_calls(self):
+        agent = FakeAgent(["unused"])
+
+        with self.assertRaises(ValueError):
+            agent.run("Test", max_tool_calls=0)
+
+        with self.assertRaises(ValueError):
+            agent.run("Test", max_tool_calls=-1)
+
+        with self.assertRaises(ValueError):
+            agent.run("Test", max_tool_calls="3")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
