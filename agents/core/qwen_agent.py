@@ -2,6 +2,7 @@ import json
 import time
 
 import torch
+from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from agents.core.protocol import format_tool_result, parse_tool_call
@@ -12,7 +13,7 @@ MODEL_NAME = "Qwen/Qwen3-8B"
 
 
 class QwenAgent:
-    def __init__(self):
+    def __init__(self, adapter_path: str | None = None):
         self.registry = create_registry()
 
         print(f"Loading model: {MODEL_NAME}")
@@ -24,6 +25,14 @@ class QwenAgent:
             dtype=torch.bfloat16,
             device_map="auto",
         )
+
+        if adapter_path:
+            print(f"Loading LoRA adapter: {adapter_path}")
+            self.model = PeftModel.from_pretrained(
+                self.model,
+                adapter_path,
+                is_trainable=False,
+            )
 
         self.model.eval()
 
