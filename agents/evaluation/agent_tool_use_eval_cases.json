@@ -1,0 +1,350 @@
+[
+  {
+    "id": "direct_01",
+    "category": "direct_answer",
+    "question": "Explain a REST API in simple terms.",
+    "expected_tools": [],
+    "answer_terms": [
+      "http",
+      "stateless"
+    ]
+  },
+  {
+    "id": "direct_02",
+    "category": "direct_answer",
+    "question": "What is a unit test and why is it useful?",
+    "expected_tools": [],
+    "answer_terms": [
+      "test",
+      "isolated"
+    ]
+  },
+  {
+    "id": "direct_03",
+    "category": "direct_answer",
+    "question": "Explain the difference between machine-learning training and inference.",
+    "expected_tools": [],
+    "answer_terms": [
+      "training",
+      "inference"
+    ]
+  },
+  {
+    "id": "direct_04",
+    "category": "direct_answer",
+    "question": "Why do teams use Docker in software development?",
+    "expected_tools": [],
+    "answer_terms": [
+      "container",
+      "dependencies"
+    ]
+  },
+  {
+    "id": "direct_05",
+    "category": "direct_answer",
+    "question": "Explain the usual difference between HTTP GET and POST.",
+    "expected_tools": [],
+    "answer_terms": [
+      "get",
+      "post"
+    ]
+  },
+  {
+    "id": "direct_06",
+    "category": "direct_answer",
+    "question": "What is overfitting in machine learning?",
+    "expected_tools": [],
+    "answer_terms": [
+      "training",
+      "new data"
+    ]
+  },
+  {
+    "id": "calc_01",
+    "category": "calculator",
+    "question": "Calculate 19.25% of 760.",
+    "expected_tools": [
+      "calculator"
+    ],
+    "answer_terms": [
+      "146.3"
+    ]
+  },
+  {
+    "id": "calc_02",
+    "category": "calculator",
+    "question": "What is 37 multiplied by 24?",
+    "expected_tools": [
+      "calculator"
+    ],
+    "answer_terms": [
+      "888"
+    ]
+  },
+  {
+    "id": "calc_03",
+    "category": "calculator",
+    "question": "Evaluate (81 + 39) / 6.",
+    "expected_tools": [
+      "calculator"
+    ],
+    "answer_terms": [
+      "20"
+    ]
+  },
+  {
+    "id": "calc_04",
+    "category": "calculator",
+    "question": "Calculate two raised to the ninth power.",
+    "expected_tools": [
+      "calculator"
+    ],
+    "answer_terms": [
+      "512"
+    ]
+  },
+  {
+    "id": "calc_05",
+    "category": "calculator",
+    "question": "What is 12.5 percent of 1360?",
+    "expected_tools": [
+      "calculator"
+    ],
+    "answer_terms": [
+      "170"
+    ]
+  },
+  {
+    "id": "calc_06",
+    "category": "calculator",
+    "question": "Calculate 4.75 multiplied by 64.",
+    "expected_tools": [
+      "calculator"
+    ],
+    "answer_terms": [
+      "304"
+    ]
+  },
+  {
+    "id": "rag_01",
+    "category": "rag_grounded",
+    "question": "According to the internal knowledge base, what quantization and compute precision are used in the described QLoRA setup?",
+    "expected_tools": [
+      "rag_search"
+    ],
+    "answer_terms": [
+      "4-bit",
+      "nf4",
+      "bf16"
+    ]
+  },
+  {
+    "id": "rag_02",
+    "category": "rag_grounded",
+    "question": "According to the internal knowledge base, which metrics assess retrieval quality in RAG?",
+    "expected_tools": [
+      "rag_search"
+    ],
+    "answer_terms": [
+      "recall@k",
+      "precision@k"
+    ]
+  },
+  {
+    "id": "rag_03",
+    "category": "rag_grounded",
+    "question": "According to the internal knowledge base, how can inference benchmarks be made more repeatable?",
+    "expected_tools": [
+      "rag_search"
+    ],
+    "answer_terms": [
+      "do_sample=false",
+      "maximum number of generated tokens"
+    ]
+  },
+  {
+    "id": "rag_04",
+    "category": "rag_grounded",
+    "question": "According to the internal knowledge base, what does Transformers automatic device mapping do?",
+    "expected_tools": [
+      "rag_search"
+    ],
+    "answer_terms": [
+      "weights",
+      "accelerator"
+    ]
+  },
+  {
+    "id": "rag_05",
+    "category": "rag_grounded",
+    "question": "According to the internal knowledge base, name the recommended LLM inference performance metrics.",
+    "expected_tools": [
+      "rag_search"
+    ],
+    "answer_terms": [
+      "latency",
+      "tokens per second",
+      "gpu memory"
+    ]
+  },
+  {
+    "id": "rag_06",
+    "category": "rag_grounded",
+    "question": "According to the internal knowledge base, list the attention projection modules named for LoRA.",
+    "expected_tools": [
+      "rag_search"
+    ],
+    "answer_terms": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj"
+    ]
+  },
+  {
+    "id": "unknown_01",
+    "category": "rag_unknown",
+    "question": "According to the internal knowledge base, what is the capital of Tunisia?",
+    "expected_tools": [
+      "rag_search"
+    ],
+    "answer_terms": [
+      "does not contain",
+      "information"
+    ]
+  },
+  {
+    "id": "unknown_02",
+    "category": "rag_unknown",
+    "question": "According to the internal knowledge base, which optimizer was used for original Qwen3 pretraining?",
+    "expected_tools": [
+      "rag_search"
+    ],
+    "answer_terms": [
+      "does not contain",
+      "information"
+    ]
+  },
+  {
+    "id": "unknown_03",
+    "category": "rag_unknown",
+    "question": "According to the internal knowledge base, how many GPUs trained the original Qwen3 model?",
+    "expected_tools": [
+      "rag_search"
+    ],
+    "answer_terms": [
+      "does not contain",
+      "information"
+    ]
+  },
+  {
+    "id": "unknown_04",
+    "category": "rag_unknown",
+    "question": "According to the internal knowledge base, what is tomorrow's weather forecast for Tunis?",
+    "expected_tools": [
+      "rag_search"
+    ],
+    "answer_terms": [
+      "does not contain",
+      "information"
+    ]
+  },
+  {
+    "id": "multi_01",
+    "category": "multi_step",
+    "question": "According to the internal knowledge base, how many bits does the QLoRA base-model setup use? Then square that number.",
+    "expected_tools": [
+      "rag_search",
+      "calculator"
+    ],
+    "answer_terms": [
+      "4-bit",
+      "16"
+    ]
+  },
+  {
+    "id": "multi_02",
+    "category": "multi_step",
+    "question": "The knowledge base lists the LoRA target projection modules. Count them and multiply the count by 3.",
+    "expected_tools": [
+      "rag_search",
+      "calculator"
+    ],
+    "answer_terms": [
+      "4",
+      "12"
+    ]
+  },
+  {
+    "id": "multi_03",
+    "category": "multi_step",
+    "question": "According to the internal knowledge base, how many inference performance metrics are listed? Calculate that count multiplied by 4.",
+    "expected_tools": [
+      "rag_search",
+      "calculator"
+    ],
+    "answer_terms": [
+      "12"
+    ]
+  },
+  {
+    "id": "multi_04",
+    "category": "multi_step",
+    "question": "The knowledge base lists retrieval metrics. If each is measured on 7 datasets, how many metric-dataset results are there?",
+    "expected_tools": [
+      "rag_search",
+      "calculator"
+    ],
+    "answer_terms": [
+      "14"
+    ]
+  },
+  {
+    "id": "multi_05",
+    "category": "multi_step",
+    "question": "According to the internal knowledge base, how many generation-quality criteria are listed for RAG? Multiply the count by 5.",
+    "expected_tools": [
+      "rag_search",
+      "calculator"
+    ],
+    "answer_terms": [
+      "15"
+    ]
+  },
+  {
+    "id": "multi_06",
+    "category": "multi_step",
+    "question": "According to the internal knowledge base, how many LoRA projection modules are named? Subtract 1 from the count.",
+    "expected_tools": [
+      "rag_search",
+      "calculator"
+    ],
+    "answer_terms": [
+      "3"
+    ]
+  },
+  {
+    "id": "multi_07",
+    "category": "multi_step",
+    "question": "The internal knowledge base describes 4-bit NF4 quantization. Multiply the bit width by 11.",
+    "expected_tools": [
+      "rag_search",
+      "calculator"
+    ],
+    "answer_terms": [
+      "44"
+    ]
+  },
+  {
+    "id": "multi_08",
+    "category": "multi_step",
+    "question": "Count the LoRA target modules named in the internal knowledge base and calculate the count squared.",
+    "expected_tools": [
+      "rag_search",
+      "calculator"
+    ],
+    "answer_terms": [
+      "16"
+    ]
+  }
+]
