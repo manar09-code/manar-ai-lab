@@ -31,7 +31,13 @@ def calculate(expression: str) -> float:
 
         raise ValueError("Unsupported expression")
 
-    tree = ast.parse(expression, mode="eval")
+    if not isinstance(expression, str):
+        raise TypeError("expression must be a string")
+
+    # Accept the common caret notation for exponentiation.
+    # The AST evaluator below still restricts which expressions can execute.
+    normalized_expression = expression.replace("^", "**")
+    tree = ast.parse(normalized_expression, mode="eval")
     return evaluate(tree.body)
 
 
