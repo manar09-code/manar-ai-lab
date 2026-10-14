@@ -1,12 +1,13 @@
 import json
 import time
 
-import torch
-from peft import PeftModel
-from transformers import AutoModelForCausalLM, AutoTokenizer
+try:
+    import torch
+except ImportError:
+    torch = None
 
 from agents.core.protocol import format_tool_result, parse_tool_call
-from agents.core.register_tools import create_registry
+from agents.core.tool_policy import required_tool_sequence
 
 
 MODEL_NAME = "Qwen/Qwen3-8B"
@@ -14,6 +15,20 @@ MODEL_NAME = "Qwen/Qwen3-8B"
 
 class QwenAgent:
     def __init__(self, adapter_path: str | None = None):
+        global torch
+
+        try:
+            import torch as torch_module
+            from peft import PeftModel
+            from transformers import AutoModelForCausalLM, AutoTokenizer
+            from agents.core.register_tools import create_registry
+        except ImportError as exc:
+            raise RuntimeError(
+                "Loading a real QwenAgent requires torch, peft, transformers, "
+                "and the agent tool dependencies."
+            ) from exc
+
+        torch = torch_module
         self.registry = create_registry()
 
         print(f"Loading model: {MODEL_NAME}")
@@ -78,7 +93,7 @@ class QwenAgent:
         ).strip()
 
     def generate_direct(self, prompt: str):
-        if torch.cuda.is_available():
+        if torch is not None and torch.cuda.is_available():
             torch.cuda.reset_peak_memory_stats()
 
         start = time.perf_counter()
@@ -96,7 +111,7 @@ class QwenAgent:
 
         peak_vram = (
             torch.cuda.max_memory_allocated() / (1024 ** 3)
-            if torch.cuda.is_available()
+            if torch is not None and torch.cuda.is_available()
             else 0.0
         )
 
@@ -109,6 +124,9 @@ class QwenAgent:
     def run(self, question: str, max_tool_calls: int = 3):
         if not isinstance(max_tool_calls, int) or max_tool_calls < 1:
             raise ValueError("max_tool_calls must be a positive integer")
+
+        required_tools = required_tool_sequence(question)
+        required_tool_index = 0
 
         messages = [
             {
@@ -150,39 +168,66 @@ class QwenAgent:
             },
         ]
 
-        if torch.cuda.is_available():
+        if torch is not None and torch.cuda.is_available():
             torch.cuda.reset_peak_memory_stats()
 
         start_time = time.perf_counter()
 
         tool_calls = 0
         tool_history = []
+        policy_reprompts = 0
+        max_policy_reprompts = 2
+
+        def build_result(answer):
+            elapsed = time.perf_counter() - start_time
+            peak_vram = (
+                torch.cuda.max_memory_allocated() / (1024 ** 3)
+                if torch is not None and torch.cuda.is_available()
+                else 0.0
+            )
+            return {
+                "answer": answer,
+                "tool_used": tool_history[-1]["tool"] if tool_history else None,
+                "tool_calls": tool_calls,
+                "tool_history": tool_history,
+                "generation_time_seconds": elapsed,
+                "peak_vram_gb": peak_vram,
+            }
 
         while tool_calls < max_tool_calls:
             response = self._generate(messages)
             tool_call = parse_tool_call(response)
+            required_tool = (
+                required_tools[required_tool_index]
+                if required_tool_index < len(required_tools)
+                else None
+            )
+
+            if required_tool is not None and (
+                tool_call is None or tool_call.get("tool") != required_tool
+            ):
+                if policy_reprompts >= max_policy_reprompts:
+                    return build_result(
+                        "I couldn't complete this request because I was unable to "
+                        f"execute the required {required_tool} tool. "
+                        "Please retry after the tool workflow issue is resolved."
+                    )
+
+                policy_reprompts += 1
+                messages.append({"role": "assistant", "content": response})
+                messages.append({
+                    "role": "user",
+                    "content": (
+                        f"Required workflow step: call the `{required_tool}` tool now. "
+                        "Do not provide a final answer or call a different tool yet. "
+                        "Respond ONLY with valid JSON shaped like "
+                        '{"tool":"tool_name","arguments":{"key":"value"}}'
+                    ),
+                })
+                continue
 
             if tool_call is None:
-                elapsed = time.perf_counter() - start_time
-
-                peak_vram = (
-                    torch.cuda.max_memory_allocated() / (1024 ** 3)
-                    if torch.cuda.is_available()
-                    else 0.0
-                )
-
-                return {
-                    "answer": response,
-                    "tool_used": (
-                        tool_history[-1]["tool"]
-                        if tool_history
-                        else None
-                    ),
-                    "tool_calls": tool_calls,
-                    "tool_history": tool_history,
-                    "generation_time_seconds": elapsed,
-                    "peak_vram_gb": peak_vram,
-                }
+                return build_result(response)
 
             tool_name = tool_call["tool"]
             arguments = tool_call["arguments"]
@@ -208,6 +253,14 @@ class QwenAgent:
                 }
             )
 
+            if (
+                error is None
+                and required_tool is not None
+                and tool_name == required_tool
+            ):
+                required_tool_index += 1
+                policy_reprompts = 0
+
             messages.append(
                 {
                     "role": "assistant",
@@ -230,6 +283,13 @@ class QwenAgent:
                 )
 
             if tool_calls >= max_tool_calls:
+                if required_tool_index < len(required_tools):
+                    remaining = " -> ".join(required_tools[required_tool_index:])
+                    return build_result(
+                        "I couldn't complete this request because the required "
+                        f"tool workflow remains incomplete: {remaining}."
+                    )
+
                 messages.append(
                     {
                         "role": "user",
@@ -250,7 +310,7 @@ class QwenAgent:
 
                 peak_vram = (
                     torch.cuda.max_memory_allocated() / (1024 ** 3)
-                    if torch.cuda.is_available()
+                    if torch is not None and torch.cuda.is_available()
                     else 0.0
                 )
 

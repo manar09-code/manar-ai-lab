@@ -1,10 +1,10 @@
-from rag.retrieval.retriever import Retriever
 
 
 _retriever = None
 
 
 def search_knowledge_base(query: str, top_k: int = 3) -> list[dict]:
+    from rag.retrieval.retriever import Retriever
     global _retriever
 
     if _retriever is None:
