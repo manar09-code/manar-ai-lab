@@ -10,6 +10,7 @@ from pathlib import Path
 import torch
 
 from agents.core.qwen_agent import MODEL_NAME, QwenAgent
+from agents.evaluation.answer_checks import check_answer
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,9 +44,6 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def check_answer(answer: str, expected_terms: list[str]) -> bool:
-    normalized = answer.casefold()
-    return all(term.casefold() in normalized for term in expected_terms)
 
 
 def summarize(name: str, records: list[dict]) -> dict:

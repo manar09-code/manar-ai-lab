@@ -46,3 +46,7 @@ The evaluation uses exact tool-sequence matching and heuristic answer-term check
 **Decision:** Do not deploy this adapter or continue training blindly. Inspect the failed multi-step examples, verify training/runtime chat-template alignment, review dataset quality, and improve evaluation before another run.
 
 Raw run outputs remain under the VM's ignored `outputs/` directory; this report summarizes the recorded results.
+
+## Follow-up: runtime policy evaluation
+
+A later eight-case test of the runtime tool policy is documented in [Experiment 013](013-agent-policy-evaluation.md). It tests orchestration without retraining and should be read separately from these pre-policy base-versus-adapter results.
