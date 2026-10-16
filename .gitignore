@@ -15,3 +15,6 @@ __pycache__/
 !rag/data/__init__.py
 !rag/data/build_chunks.py
 !rag/data/*.md
+
+# Local Python environments
+.venv/

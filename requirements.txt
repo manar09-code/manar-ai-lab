@@ -11,4 +11,5 @@ sentence-transformers
 faiss-cpu
 pandas
 fastapi
+httpx2
 uvicorn

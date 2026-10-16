@@ -83,13 +83,31 @@ report records the important outcomes.
 
 ## Local integration-test status
 
-The following targeted unit tests passed locally: agent core (16), runtime
-policy (3), tool policy (12), calculator (6), and normalized answer checks
-(10), for 47 passing tests.
+**Full local test suite: 58 tests passed** on 2026-10-16 with Python 3.10.12
+inside an isolated `.venv`.
 
-The complete test suite could not be fully validated in the local recovery
-environment because its optional integration dependencies and generated
-retrieval assets are absent. The API tests require FastAPI and HTTPX. The RAG
-tests require FAISS, Sentence Transformers, and the generated files
-`rag/embeddings/faiss.index` and `rag/embeddings/metadata.json`. The missing
-integration checks remain unverified; they are not counted as passing.
+| Test group | Passed |
+|---|---:|
+| Agent core | 16 |
+| Runtime policy | 3 |
+| Answer checks | 10 |
+| API | 6 |
+| Calculator | 6 |
+| RAG retrieval | 5 |
+| Tool policy | 12 |
+| **Total** | **58** |
+
+API tests cover health, request validation, and API-key authentication.
+RAG tests cover relevant and unrelated queries, input validation, and result
+ranking. Retrieval uses the generated FAISS index and metadata files plus
+`sentence-transformers/all-MiniLM-L6-v2`.
+
+Generated index files and local virtual environments are excluded from Git.
+Both Brev GPU instances remained stopped during local integration testing.
+
+Reproduce the test run with:
+
+`python -m unittest discover -s tests -v`
+
+The local test environment uses FastAPI, `httpx2`, FAISS, and Sentence
+Transformers.
