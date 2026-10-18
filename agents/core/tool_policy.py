@@ -23,6 +23,14 @@ KNOWLEDGE_BASE_REFERENCE = re.compile(
     re.IGNORECASE,
 )
 
+DOCUMENT_GROUNDED_REFERENCE = re.compile(
+    r"\b(?:according\s+to|based\s+on|from|in|using|per|what\s+does)\s+"
+    r"(?:(?:the|our|this|provided|internal|retrieved)\s+)*"
+    r"(?:docs?|documentation|readme|source\s+document|provided\s+document|"
+    r"project\s+notes|design\s+notes|retrieved\s+context|supplied\s+file)\b",
+    re.IGNORECASE,
+)
+
 
 def question_requires_calculator(question: str) -> bool:
     """Detect explicit arithmetic requests and common implicit calculations."""
@@ -40,12 +48,17 @@ def question_requires_calculator(question: str) -> bool:
 
 
 def question_requires_rag(question: str) -> bool:
-    """Require retrieval when the question explicitly refers to the knowledge base."""
-    return (
-        isinstance(question, str)
-        and KNOWLEDGE_BASE_REFERENCE.search(question) is not None
-    )
+    """Require retrieval for explicit knowledge-base or document-grounded requests."""
+    if not isinstance(question, str):
+        return False
 
+    return any(
+        pattern.search(question)
+        for pattern in (
+            KNOWLEDGE_BASE_REFERENCE,
+            DOCUMENT_GROUNDED_REFERENCE,
+        )
+    )
 
 
 def required_tool_sequence(question: str) -> list[str]:
