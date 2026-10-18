@@ -3,6 +3,7 @@ import unittest
 from agents.core.tool_policy import (
     question_requires_calculator,
     question_requires_rag,
+    required_tool_sequence,
 )
 
 
@@ -50,20 +51,47 @@ class TestCalculatorPolicy(unittest.TestCase):
             question_requires_rag("The knowledge base lists four target modules.")
         )
 
+    def test_documentation_reference_requires_rag(self):
+        self.assertTrue(
+            question_requires_rag(
+                "According to our documentation, which deployment settings are required?"
+            )
+        )
+
+    def test_readme_reference_requires_rag(self):
+        self.assertTrue(
+            question_requires_rag("What does the README say about API authentication?")
+        )
+
+    def test_provided_document_reference_requires_rag(self):
+        self.assertTrue(
+            question_requires_rag(
+                "Based on the provided document, list the supported metrics."
+            )
+        )
+
+    def test_retrieved_context_reference_requires_rag(self):
+        self.assertTrue(
+            question_requires_rag(
+                "Using the retrieved context, identify the LoRA target modules."
+            )
+        )
+
     def test_general_question_does_not_require_rag(self):
         self.assertFalse(
             question_requires_rag("What is QLoRA and why is it useful?")
         )
 
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    def test_mentioning_documentation_without_grounding_request_is_not_enough(self):
+        self.assertFalse(
+            question_requires_rag(
+                "How should I write better documentation for a Python project?"
+            )
+        )
 
 
 class TestRequiredToolSequence(unittest.TestCase):
     def test_knowledge_base_then_calculator(self):
-        from agents.core.tool_policy import required_tool_sequence
-
         question = (
             "According to the internal knowledge base, how many bits are used? "
             "Then square that number."
@@ -73,23 +101,31 @@ class TestRequiredToolSequence(unittest.TestCase):
             ["rag_search", "calculator"],
         )
 
-    def test_calculation_only(self):
-        from agents.core.tool_policy import required_tool_sequence
+    def test_document_grounded_calculation_uses_both_tools_in_order(self):
+        question = (
+            "Based on the project documentation, count the listed modules "
+            "and multiply the count by 3."
+        )
+        self.assertEqual(
+            required_tool_sequence(question),
+            ["rag_search", "calculator"],
+        )
 
+    def test_calculation_only(self):
         self.assertEqual(required_tool_sequence("What is 4^2?"), ["calculator"])
 
     def test_knowledge_base_only(self):
-        from agents.core.tool_policy import required_tool_sequence
-
         self.assertEqual(
             required_tool_sequence("According to the knowledge base, what is QLoRA?"),
             ["rag_search"],
         )
 
     def test_general_question_requires_no_forced_tool(self):
-        from agents.core.tool_policy import required_tool_sequence
-
         self.assertEqual(
             required_tool_sequence("What is QLoRA and why is it useful?"),
             [],
         )
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
