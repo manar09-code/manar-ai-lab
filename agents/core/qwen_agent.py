@@ -253,19 +253,32 @@ class QwenAgent:
                 }
             )
 
-            # Fail closed when retrieval returns no evidence. Do not let the
-            # model invent a value and pass it to a downstream calculator.
-            if (
-                error is None
-                and tool_name == "rag_search"
-                and isinstance(tool_result, dict)
-                and tool_result.get("found") is False
-            ):
-                return build_result(
-                    "I couldn't answer this from the internal knowledge base because "
-                    "no relevant evidence was found. I won't calculate from an "
-                    "unsupported value."
+            # Fail closed unless retrieval returns a usable evidence payload.
+            # A malformed "found=true" response or an empty results list must not
+            # be treated as support for a factual answer or downstream calculation.
+            if error is None and tool_name == "rag_search":
+                results = (
+                    tool_result.get("results")
+                    if isinstance(tool_result, dict)
+                    else None
                 )
+                has_usable_evidence = (
+                    isinstance(tool_result, dict)
+                    and tool_result.get("found") is True
+                    and isinstance(results, list)
+                    and any(
+                        isinstance(item, dict)
+                        and isinstance(item.get("text"), str)
+                        and item["text"].strip()
+                        for item in results
+                    )
+                )
+                if not has_usable_evidence:
+                    return build_result(
+                        "I couldn't answer this from the internal knowledge base because "
+                        "no relevant evidence or usable source text was returned. "
+                        "I won't calculate from an unsupported value."
+                    )
 
             if (
                 error is None
