@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 import faiss
@@ -10,6 +11,22 @@ METADATA_FILE = Path("rag/embeddings/metadata.json")
 
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 DEFAULT_SIMILARITY_THRESHOLD = 0.30
+RAG_QUERY_EXPANSION = (
+    "Retrieval augmented generation pipeline: documents, chunks, "
+    "embeddings, vector index, language model"
+)
+
+
+def expand_rag_query(query: str) -> str | None:
+    """Return a domain-specific fallback for RAG queries, otherwise None."""
+    if re.search(r"\bRAG\b|retrieval[- ]augmented generation", query, re.IGNORECASE):
+        if not re.search(
+            r"\b(documents?|chunks?|embeddings?|vector index|language model)\b",
+            query,
+            re.IGNORECASE,
+        ):
+            return f"{query.strip()} {RAG_QUERY_EXPANSION}"
+    return None
 
 
 class Retriever:
@@ -26,17 +43,12 @@ class Retriever:
         with metadata_file.open("r", encoding="utf-8") as f:
             self.metadata = json.load(f)
 
-    def retrieve(
+    def _retrieve_once(
         self,
         query: str,
-        top_k: int = 3,
-        similarity_threshold: float = DEFAULT_SIMILARITY_THRESHOLD,
+        top_k: int,
+        similarity_threshold: float,
     ) -> list[dict]:
-        if not query or not query.strip():
-            raise ValueError("query must not be empty")
-
-        if similarity_threshold < -1.0 or similarity_threshold > 1.0:
-            raise ValueError("similarity_threshold must be between -1.0 and 1.0")
         query_embedding = self.model.encode(
             [query],
             convert_to_numpy=True,
@@ -50,10 +62,7 @@ class Retriever:
 
         results = []
 
-        for rank, (score, index_id) in enumerate(
-            zip(scores[0], indices[0]),
-            start=1,
-        ):
+        for score, index_id in zip(scores[0], indices[0]):
             if index_id < 0:
                 continue
 
@@ -63,15 +72,39 @@ class Retriever:
                 continue
 
             chunk = self.metadata[index_id].copy()
-
             chunk["score"] = score
-
             results.append(chunk)
+
+        results.sort(key=lambda item: item["score"], reverse=True)
 
         for rank, chunk in enumerate(results, start=1):
             chunk["rank"] = rank
 
         return results
+
+    def retrieve(
+        self,
+        query: str,
+        top_k: int = 3,
+        similarity_threshold: float = DEFAULT_SIMILARITY_THRESHOLD,
+    ) -> list[dict]:
+        if not query or not query.strip():
+            raise ValueError("query must not be empty")
+
+        if similarity_threshold < -1.0 or similarity_threshold > 1.0:
+            raise ValueError("similarity_threshold must be between -1.0 and 1.0")
+
+        results = self._retrieve_once(query.strip(), top_k, similarity_threshold)
+        if results:
+            return results
+
+        # Use expansion only as a fallback: do not change successful retrievals
+        # or relax the configured similarity threshold.
+        expanded_query = expand_rag_query(query)
+        if expanded_query is None:
+            return []
+
+        return self._retrieve_once(expanded_query, top_k, similarity_threshold)
 
 
 def main() -> None:
