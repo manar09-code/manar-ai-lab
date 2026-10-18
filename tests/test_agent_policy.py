@@ -98,6 +98,51 @@ class TestAgentPolicy(unittest.TestCase):
         self.assertIn("no relevant evidence", result["answer"].lower())
         self.assertIn("won't calculate", result["answer"].lower())
 
+    def test_fails_closed_when_rag_claims_found_but_results_are_empty(self):
+        agent = FakeAgent([
+            '{"tool":"rag_search","arguments":{"query":"missing criterion"}}',
+            '{"tool":"calculator","arguments":{"expression":"3*5"}}',
+            "The answer is 15.",
+        ])
+        agent.registry = FakeRegistry(
+            rag_result={"found": True, "results": []}
+        )
+
+        result = agent.run(
+            "According to the internal knowledge base, how many criteria are listed? "
+            "Multiply the count by 5."
+        )
+
+        self.assertEqual(
+            [name for name, _ in agent.registry.calls],
+            ["rag_search"],
+        )
+        self.assertEqual(result["tool_calls"], 1)
+        self.assertIn("usable source text", result["answer"].lower())
+        self.assertIn("won't calculate", result["answer"].lower())
+
+    def test_fails_closed_when_rag_results_have_no_text(self):
+        agent = FakeAgent([
+            '{"tool":"rag_search","arguments":{"query":"missing criterion"}}',
+            '{"tool":"calculator","arguments":{"expression":"3*5"}}',
+            "The answer is 15.",
+        ])
+        agent.registry = FakeRegistry(
+            rag_result={"found": True, "results": [{"score": 0.9, "source": "notes.md"}]}
+        )
+
+        result = agent.run(
+            "According to the internal knowledge base, how many criteria are listed? "
+            "Multiply the count by 5."
+        )
+
+        self.assertEqual(
+            [name for name, _ in agent.registry.calls],
+            ["rag_search"],
+        )
+        self.assertEqual(result["tool_calls"], 1)
+        self.assertIn("usable source text", result["answer"].lower())
+
     def test_general_question_can_be_answered_directly(self):
         agent = FakeAgent(["QLoRA uses low-rank adaptation and quantization."])
 
