@@ -1,0 +1,93 @@
+import unittest
+
+from rag.evaluation.run_retrieval_eval import (
+    evaluate_retrieval_case,
+    run_benchmark,
+)
+
+
+class FakeRetriever:
+    def __init__(self, results_by_question):
+        self.results_by_question = results_by_question
+        self.calls = []
+
+    def retrieve(self, question, top_k=3):
+        self.calls.append((question, top_k))
+        return self.results_by_question.get(question, [])
+
+
+class TestRetrievalBenchmark(unittest.TestCase):
+    def test_evaluate_case_finds_expected_source_rank(self):
+        result = evaluate_retrieval_case(
+            {"expected_sources": ["target.md"]},
+            [
+                {"rank": 1, "source": "other.md"},
+                {"rank": 2, "source": "target.md"},
+            ],
+        )
+
+        self.assertEqual(
+            result,
+            {"source_hit": True, "first_expected_rank": 2},
+        )
+
+    def test_benchmark_reports_source_hit_rate_and_mrr(self):
+        cases = [
+            {
+                "id": "hit-first",
+                "question": "question one",
+                "expected_sources": ["one.md"],
+                "insufficient_evidence": False,
+            },
+            {
+                "id": "hit-second",
+                "question": "question two",
+                "expected_sources": ["two.md"],
+                "insufficient_evidence": False,
+            },
+            {
+                "id": "miss",
+                "question": "question three",
+                "expected_sources": ["missing.md"],
+                "insufficient_evidence": False,
+            },
+            {
+                "id": "unknown",
+                "question": "question four",
+                "expected_sources": [],
+                "insufficient_evidence": True,
+            },
+        ]
+        retriever = FakeRetriever(
+            {
+                "question one": [{"rank": 1, "source": "one.md", "score": 0.9}],
+                "question two": [
+                    {"rank": 1, "source": "other.md", "score": 0.8},
+                    {"rank": 2, "source": "two.md", "score": 0.7},
+                ],
+                "question three": [{"rank": 1, "source": "other.md", "score": 0.6}],
+                "question four": [{"rank": 1, "source": "generic.md", "score": 0.5}],
+            }
+        )
+
+        report = run_benchmark(cases, retriever, top_k=2)
+
+        self.assertEqual(report["answerable_cases"], 3)
+        self.assertEqual(report["source_hits"], 2)
+        self.assertAlmostEqual(report["source_hit_rate"], 2 / 3)
+        self.assertAlmostEqual(report["mean_reciprocal_rank"], (1 + 0.5 + 0) / 3)
+        self.assertEqual(len(report["cases"]), 4)
+        self.assertNotIn("source_hit", report["cases"][3])
+        self.assertIn("retrieved", report["cases"][3])
+        self.assertEqual(len(retriever.calls), 4)
+        self.assertTrue(all(call[1] == 2 for call in retriever.calls))
+
+    def test_invalid_top_k_is_rejected(self):
+        for value in (0, 6, True, 1.5):
+            with self.subTest(top_k=value):
+                with self.assertRaises(ValueError):
+                    run_benchmark([], FakeRetriever({}), top_k=value)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
