@@ -25,7 +25,7 @@ KNOWLEDGE_BASE_REFERENCE = re.compile(
 
 DOCUMENT_GROUNDED_REFERENCE = re.compile(
     r"\b(?:according\s+to|based\s+on|from|in|using|per|what\s+does)\s+"
-    r"(?:(?:the|our|this|provided|internal|retrieved)\s+)*"
+    r"(?:(?:the|our|this|provided|internal|retrieved|project|supplied|attached)\s+)*"
     r"(?:docs?|documentation|readme|source\s+document|provided\s+document|"
     r"project\s+notes|design\s+notes|retrieved\s+context|supplied\s+file)\b",
     re.IGNORECASE,
