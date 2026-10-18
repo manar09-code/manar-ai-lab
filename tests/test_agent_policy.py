@@ -5,8 +5,12 @@ from agents.tools.calculator import calculate
 
 
 class FakeRegistry:
-    def __init__(self):
+    def __init__(self, rag_result=None):
         self.calls = []
+        self.rag_result = rag_result if rag_result is not None else {
+            "found": True,
+            "results": [{"text": "QLoRA uses 4-bit NF4."}],
+        }
 
     def list_tools(self):
         return []
@@ -14,7 +18,7 @@ class FakeRegistry:
     def execute(self, name, **kwargs):
         self.calls.append((name, kwargs))
         if name == "rag_search":
-            return {"found": True, "results": [{"text": "QLoRA uses 4-bit NF4."}]}
+            return self.rag_result
         if name == "calculator":
             return calculate(kwargs["expression"])
         raise KeyError(name)
@@ -73,6 +77,30 @@ class TestAgentPolicy(unittest.TestCase):
         self.assertIn("unable to execute", result["answer"])
         self.assertEqual(agent.registry.calls, [])
 
+    def test_does_not_calculate_when_rag_finds_no_evidence(self):
+        agent = FakeAgent([
+            '{"tool":"rag_search","arguments":{"query":"missing criterion"}}',
+            '{"tool":"calculator","arguments":{"expression":"3*5"}}',
+            "The answer is 15.",
+        ])
+        agent.registry = FakeRegistry(rag_result={"found": False, "results": []})
+
+        result = agent.run(
+            "According to the internal knowledge base, how many criteria are listed? "
+            "Multiply the count by 5."
+        )
+
+        self.assertEqual(
+            [name for name, _ in agent.registry.calls],
+            ["rag_search"],
+        )
+        self.assertEqual(result["tool_calls"], 1)
+        self.assertIn("no relevant evidence", result["answer"].lower())
+        self.assertIn("won't calculate", result["answer"].lower())
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
     def test_general_question_can_be_answered_directly(self):
         agent = FakeAgent(["QLoRA uses low-rank adaptation and quantization."])
 
@@ -81,6 +109,3 @@ class TestAgentPolicy(unittest.TestCase):
         self.assertEqual(result["tool_calls"], 0)
         self.assertEqual(agent.registry.calls, [])
 
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
