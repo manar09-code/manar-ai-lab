@@ -98,9 +98,6 @@ class TestAgentPolicy(unittest.TestCase):
         self.assertIn("no relevant evidence", result["answer"].lower())
         self.assertIn("won't calculate", result["answer"].lower())
 
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
     def test_general_question_can_be_answered_directly(self):
         agent = FakeAgent(["QLoRA uses low-rank adaptation and quantization."])
 
@@ -109,3 +106,6 @@ if __name__ == "__main__":
         self.assertEqual(result["tool_calls"], 0)
         self.assertEqual(agent.registry.calls, [])
 
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
