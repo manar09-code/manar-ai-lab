@@ -24,6 +24,30 @@ class TestCalculator(unittest.TestCase):
         with self.assertRaises((ValueError, TypeError)):
             calculate("__import__('os').system('echo unsafe')")
 
+    def test_rejects_boolean_values(self):
+        with self.assertRaises(ValueError):
+            calculate("True + 1")
+
+    def test_rejects_expressions_that_are_too_long(self):
+        with self.assertRaises(ValueError):
+            calculate("1+" * 101 + "1")
+
+    def test_rejects_excessive_exponents(self):
+        with self.assertRaises(ValueError):
+            calculate("2 ** 101")
+
+    def test_rejects_results_above_magnitude_limit(self):
+        with self.assertRaises(ValueError):
+            calculate("1000000 ** 3")
+
+    def test_rejects_non_finite_numbers(self):
+        with self.assertRaises(ValueError):
+            calculate("1e309")
+
+    def test_rejects_excessive_expression_complexity(self):
+        with self.assertRaises(ValueError):
+            calculate("+".join(["1"] * 60))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
