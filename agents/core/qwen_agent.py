@@ -253,6 +253,20 @@ class QwenAgent:
                 }
             )
 
+            # Fail closed when retrieval returns no evidence. Do not let the
+            # model invent a value and pass it to a downstream calculator.
+            if (
+                error is None
+                and tool_name == "rag_search"
+                and isinstance(tool_result, dict)
+                and tool_result.get("found") is False
+            ):
+                return build_result(
+                    "I couldn't answer this from the internal knowledge base because "
+                    "no relevant evidence was found. I won't calculate from an "
+                    "unsupported value."
+                )
+
             if (
                 error is None
                 and required_tool is not None
