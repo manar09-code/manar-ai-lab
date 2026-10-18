@@ -149,6 +149,15 @@ class QwenAgent:
                     "own knowledge and do not invent missing information. "
                     "Instead, clearly state that the internal knowledge base does not contain "
                     "the requested information. "
+                    "When answering a question grounded in retrieved knowledge-base evidence, "
+                    "base factual claims on the returned source text, not on unstated assumptions "
+                    "or outside knowledge. Cite the source filename in the answer using a clear "
+                    "form such as [Source: guide.md]. Cite only sources actually returned by "
+                    "rag_search. Similarity scores rank retrieval results; they do not prove a "
+                    "claim is true. If sources conflict or the retrieved text does not answer "
+                    "the question, explain the limitation instead of guessing. Keep calculations "
+                    "separate: use the calculator tool for arithmetic and explain which retrieved "
+                    "value was used. "
                     "If a tool is required, respond ONLY with valid JSON "
                     "in this exact format: "
                     '{"tool":"tool_name","arguments":{"key":"value"}}. '
@@ -358,6 +367,10 @@ class QwenAgent:
                         + result_text
                         + "\n\n"
                         "Continue solving the original question. "
+                        "For knowledge-base answers, use only the retrieved source text for "
+                        "documented facts, cite the returned source filename(s) as [Source: "
+                        "filename], and state when the evidence is insufficient or conflicting. "
+                        "Do not treat similarity scores as proof. "
                         "If another tool is required, respond ONLY with the "
                         "tool-call JSON format. Otherwise provide the final answer."
                     ),

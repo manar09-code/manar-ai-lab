@@ -33,6 +33,7 @@ class FakeAgent(QwenAgent):
         return "[]"
 
     def _generate(self, messages):
+        self.last_messages = messages
         return next(self.responses)
 
 
@@ -142,6 +143,33 @@ class TestAgentPolicy(unittest.TestCase):
         )
         self.assertEqual(result["tool_calls"], 1)
         self.assertIn("usable source text", result["answer"].lower())
+
+    def test_rag_followup_instructs_model_to_cite_returned_sources(self):
+        agent = FakeAgent([
+            '{"tool":"rag_search","arguments":{"query":"QLoRA memory usage"}}',
+            "QLoRA uses quantization and low-rank adapters. [Source: guide.md]",
+        ])
+        agent.registry = FakeRegistry(rag_result={
+            "found": True,
+            "results": [{
+                "rank": 1,
+                "score": 0.82,
+                "source": "guide.md",
+                "chunk_id": "chunk-7",
+                "text": "QLoRA uses quantization and low-rank adapters.",
+            }],
+        })
+
+        result = agent.run(
+            "According to the internal knowledge base, how does QLoRA reduce memory?"
+        )
+
+        self.assertIn("[Source: guide.md]", result["answer"])
+        system_prompt = agent.last_messages[0]["content"].lower()
+        follow_up = agent.last_messages[-1]["content"].lower()
+        self.assertIn("base factual claims on the returned source text", system_prompt)
+        self.assertIn("similarity scores", system_prompt)
+        self.assertIn("cite the returned source filename", follow_up)
 
     def test_general_question_can_be_answered_directly(self):
         agent = FakeAgent(["QLoRA uses low-rank adaptation and quantization."])
