@@ -1,0 +1,76 @@
+import sys
+import types
+import unittest
+from unittest.mock import patch
+
+from agents.tools import rag_search
+
+
+class FakeRetriever:
+    def __init__(self):
+        self.calls = []
+
+    def retrieve(self, query, top_k=3):
+        self.calls.append((query, top_k))
+        return [
+            {
+                "rank": 1,
+                "score": 0.82,
+                "source": "guide.md",
+                "chunk_id": "chunk-7",
+                "text": "QLoRA uses quantization and low-rank adapters.",
+            }
+        ]
+
+
+class TestRagSearchTool(unittest.TestCase):
+    def setUp(self):
+        self.retriever = FakeRetriever()
+        rag_search._retriever = self.retriever
+
+    def tearDown(self):
+        rag_search._retriever = None
+
+    def test_returns_structured_evidence_and_trims_query(self):
+        result = rag_search.search_knowledge_base("  What is QLoRA?  ", top_k=2)
+
+        self.assertTrue(result["found"])
+        self.assertEqual(self.retriever.calls, [("What is QLoRA?", 2)])
+        self.assertEqual(result["results"], [{
+            "rank": 1,
+            "score": 0.82,
+            "source": "guide.md",
+            "chunk_id": "chunk-7",
+            "text": "QLoRA uses quantization and low-rank adapters.",
+        }])
+
+    def test_empty_or_non_string_query_is_rejected_before_retrieval(self):
+        for query in ("", "   ", None, 42):
+            with self.subTest(query=query):
+                with self.assertRaises(ValueError):
+                    rag_search.search_knowledge_base(query)
+        self.assertEqual(self.retriever.calls, [])
+
+    def test_top_k_must_be_integer_and_within_bounds(self):
+        for top_k in (True, 1.5, "2", 0, -1, 6):
+            with self.subTest(top_k=top_k):
+                expected = TypeError if isinstance(top_k, (bool, float, str)) else ValueError
+                with self.assertRaises(expected):
+                    rag_search.search_knowledge_base("query", top_k=top_k)
+        self.assertEqual(self.retriever.calls, [])
+
+    def test_no_results_returns_explicit_not_found_payload(self):
+        class EmptyRetriever:
+            def retrieve(self, query, top_k=3):
+                return []
+
+        rag_search._retriever = EmptyRetriever()
+        result = rag_search.search_knowledge_base("not in corpus")
+
+        self.assertFalse(result["found"])
+        self.assertEqual(result["results"], [])
+        self.assertIn("No relevant information", result["message"])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
