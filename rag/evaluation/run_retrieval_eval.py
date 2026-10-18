@@ -1,0 +1,151 @@
+"""Run the real retriever against the small RAG evaluation dataset.
+
+This is a retrieval-only benchmark. It does not run the LLM or assess whether
+generated answers are semantically correct.
+"""
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+from rag.retrieval.retriever import Retriever
+
+
+DEFAULT_CASES = Path("rag/evaluation/cases.json")
+MAX_TOP_K = 5
+
+
+def evaluate_retrieval_case(
+    case: dict[str, Any],
+    retrieved: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Return the first expected-source rank, if any."""
+    expected_sources = case.get("expected_sources", [])
+    source_ranks = {
+        item.get("source"): item.get("rank")
+        for item in retrieved
+        if isinstance(item, dict)
+        and isinstance(item.get("source"), str)
+        and isinstance(item.get("rank"), int)
+    }
+    matching_ranks = [
+        source_ranks[source]
+        for source in expected_sources
+        if source in source_ranks
+    ]
+    return {
+        "source_hit": bool(matching_ranks),
+        "first_expected_rank": min(matching_ranks) if matching_ranks else None,
+    }
+
+
+def run_benchmark(
+    cases: list[dict[str, Any]],
+    retriever: Any,
+    top_k: int = 3,
+) -> dict[str, Any]:
+    """Run retrieval for every case and summarize answerable-case source hits."""
+    if isinstance(top_k, bool) or not isinstance(top_k, int) or not 1 <= top_k <= MAX_TOP_K:
+        raise ValueError(f"top_k must be an integer between 1 and {MAX_TOP_K}")
+
+    details = []
+    answerable = []
+
+    for case in cases:
+        retrieved = retriever.retrieve(case["question"], top_k=top_k)
+        insufficient = case.get("insufficient_evidence") is True
+
+        detail = {
+            "id": case["id"],
+            "question": case["question"],
+            "insufficient_evidence": insufficient,
+            "retrieved": [
+                {
+                    "rank": item.get("rank"),
+                    "source": item.get("source"),
+                    "score": item.get("score"),
+                }
+                for item in retrieved
+                if isinstance(item, dict)
+            ],
+        }
+
+        if not insufficient:
+            result = evaluate_retrieval_case(case, retrieved)
+            detail.update(result)
+            answerable.append(result)
+
+        details.append(detail)
+
+    hits = sum(result["source_hit"] for result in answerable)
+    reciprocal_ranks = [
+        1 / result["first_expected_rank"]
+        if result["first_expected_rank"] is not None
+        else 0.0
+        for result in answerable
+    ]
+
+    return {
+        "top_k": top_k,
+        "answerable_cases": len(answerable),
+        "source_hits": hits,
+        "source_hit_rate": hits / len(answerable) if answerable else 0.0,
+        "mean_reciprocal_rank": (
+            sum(reciprocal_ranks) / len(reciprocal_ranks)
+            if reciprocal_ranks
+            else 0.0
+        ),
+        "cases": details,
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--cases",
+        type=Path,
+        default=DEFAULT_CASES,
+        help="Path to the JSON evaluation dataset",
+    )
+    parser.add_argument(
+        "--top-k",
+        type=int,
+        default=3,
+        help=f"Number of results to retrieve (1-{MAX_TOP_K})",
+    )
+    args = parser.parse_args()
+
+    if not args.cases.is_file():
+        parser.error(f"evaluation dataset not found: {args.cases}")
+
+    cases = json.loads(args.cases.read_text(encoding="utf-8"))
+    report = run_benchmark(cases, Retriever(), top_k=args.top_k)
+
+    print("RAG retrieval benchmark")
+    print(f"Top-k: {report['top_k']}")
+    print(
+        f"Expected-source hits: {report['source_hits']}/"
+        f"{report['answerable_cases']} "
+        f"({report['source_hit_rate']:.1%})"
+    )
+    print(f"Mean reciprocal rank: {report['mean_reciprocal_rank']:.3f}")
+    print("\nPer-case results:")
+
+    for case in report["cases"]:
+        print(f"\n[{case['id']}] {case['question']}")
+        if case["insufficient_evidence"]:
+            print("  Insufficient-evidence case: retrieval shown for inspection only")
+        else:
+            rank = case["first_expected_rank"]
+            print(f"  Expected source found: {'yes' if case['source_hit'] else 'NO'}")
+            print(f"  First expected-source rank: {rank if rank is not None else 'not found'}")
+
+        for item in case["retrieved"]:
+            score = item["score"]
+            score_text = f"{score:.3f}" if isinstance(score, (int, float)) else "n/a"
+            print(f"  #{item['rank']} {item['source']} (score={score_text})")
+
+
+if __name__ == "__main__":
+    main()
