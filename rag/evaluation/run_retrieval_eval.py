@@ -22,18 +22,16 @@ def evaluate_retrieval_case(
 ) -> dict[str, Any]:
     """Return the first expected-source rank, if any."""
     expected_sources = case.get("expected_sources", [])
-    source_ranks = {
-        item.get("source"): item.get("rank")
+
+    matching_ranks = [
+        item["rank"]
         for item in retrieved
         if isinstance(item, dict)
         and isinstance(item.get("source"), str)
         and isinstance(item.get("rank"), int)
-    }
-    matching_ranks = [
-        source_ranks[source]
-        for source in expected_sources
-        if source in source_ranks
+        and item["source"] in expected_sources
     ]
+
     return {
         "source_hit": bool(matching_ranks),
         "first_expected_rank": min(matching_ranks) if matching_ranks else None,

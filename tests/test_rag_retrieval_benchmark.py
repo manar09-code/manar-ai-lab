@@ -88,6 +88,18 @@ class TestRetrievalBenchmark(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     run_benchmark([], FakeRetriever({}), top_k=value)
 
+    def test_duplicate_source_uses_earliest_rank(self):
+        case = {"expected_sources": ["lora_qlora.md"]}
+        retrieved = [
+            {"rank": 1, "source": "lora_qlora.md"},
+            {"rank": 2, "source": "llm_inference.md"},
+            {"rank": 3, "source": "lora_qlora.md"},
+        ]
+
+        result = evaluate_retrieval_case(case, retrieved)
+
+        self.assertTrue(result["source_hit"])
+        self.assertEqual(result["first_expected_rank"], 1)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
