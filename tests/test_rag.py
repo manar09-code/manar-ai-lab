@@ -1,6 +1,7 @@
 import unittest
+from unittest.mock import patch
 
-from rag.retrieval.retriever import Retriever
+from rag.retrieval.retriever import Retriever, expand_rag_query
 
 
 class TestRAGRetrieval(unittest.TestCase):
@@ -22,6 +23,51 @@ class TestRAGRetrieval(unittest.TestCase):
         )
 
         self.assertEqual(results, [])
+
+    def test_rag_pipeline_query_recovers_with_expansion(self):
+        results = self.retriever.retrieve(
+            "What are the main steps in a typical RAG pipeline?"
+        )
+
+        self.assertTrue(results)
+        self.assertEqual(results[0]["source"], "rag_systems.md")
+        self.assertGreaterEqual(results[0]["score"], 0.30)
+
+    def test_successful_original_retrieval_does_not_expand(self):
+        with patch.object(
+            self.retriever,
+            "_retrieve_once",
+            return_value=[{"source": "original.md", "score": 0.8, "rank": 1}],
+        ) as retrieve_once:
+            results = self.retriever.retrieve(
+                "What are the main steps in a typical RAG pipeline?"
+            )
+
+        self.assertEqual(results[0]["source"], "original.md")
+        retrieve_once.assert_called_once_with(
+            "What are the main steps in a typical RAG pipeline?",
+            3,
+            0.30,
+        )
+
+    def test_query_expansion_only_targets_rag_queries(self):
+        expanded = expand_rag_query(
+            "What are the main steps in a typical RAG pipeline?"
+        )
+        self.assertIsNotNone(expanded)
+        self.assertIn("vector index", expanded)
+
+        self.assertIsNone(
+            expand_rag_query("What is the capital of Tunisia?")
+        )
+
+    def test_query_with_technical_terms_is_not_expanded(self):
+        self.assertIsNone(
+            expand_rag_query(
+                "RAG uses documents, chunks, embeddings, a vector index, "
+                "and a language model."
+            )
+        )
 
     def test_empty_query_rejected(self):
         with self.assertRaises(ValueError):
