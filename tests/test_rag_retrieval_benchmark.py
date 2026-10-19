@@ -11,8 +11,8 @@ class FakeRetriever:
         self.results_by_question = results_by_question
         self.calls = []
 
-    def retrieve(self, question, top_k=3):
-        self.calls.append((question, top_k))
+    def retrieve(self, question, top_k=3, similarity_threshold=0.30):
+        self.calls.append((question, top_k, similarity_threshold))
         return self.results_by_question.get(question, [])
 
 
@@ -80,7 +80,28 @@ class TestRetrievalBenchmark(unittest.TestCase):
         self.assertNotIn("source_hit", report["cases"][3])
         self.assertIn("retrieved", report["cases"][3])
         self.assertEqual(len(retriever.calls), 4)
+        self.assertTrue(all(call[2] == 0.30 for call in retriever.calls))
         self.assertTrue(all(call[1] == 2 for call in retriever.calls))
+        self.assertEqual(report["similarity_threshold"], 0.30)
+
+    def test_custom_similarity_threshold_is_reported(self):
+        report = run_benchmark(
+            [],
+            FakeRetriever({}),
+            similarity_threshold=0.25,
+        )
+
+        self.assertEqual(report["similarity_threshold"], 0.25)
+
+    def test_invalid_similarity_threshold_is_rejected(self):
+        for value in (-1.1, 1.1, True, "0.25"):
+            with self.subTest(similarity_threshold=value):
+                with self.assertRaises(ValueError):
+                    run_benchmark(
+                        [],
+                        FakeRetriever({}),
+                        similarity_threshold=value,
+                    )
 
     def test_invalid_top_k_is_rejected(self):
         for value in (0, 6, True, 1.5):

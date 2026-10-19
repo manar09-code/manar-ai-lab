@@ -42,16 +42,28 @@ def run_benchmark(
     cases: list[dict[str, Any]],
     retriever: Any,
     top_k: int = 3,
+    similarity_threshold: float = 0.30,
 ) -> dict[str, Any]:
     """Run retrieval for every case and summarize answerable-case source hits."""
     if isinstance(top_k, bool) or not isinstance(top_k, int) or not 1 <= top_k <= MAX_TOP_K:
         raise ValueError(f"top_k must be an integer between 1 and {MAX_TOP_K}")
 
+    if (
+        isinstance(similarity_threshold, bool)
+        or not isinstance(similarity_threshold, (int, float))
+        or not -1.0 <= similarity_threshold <= 1.0
+    ):
+        raise ValueError("similarity_threshold must be between -1.0 and 1.0")
+
     details = []
     answerable = []
 
     for case in cases:
-        retrieved = retriever.retrieve(case["question"], top_k=top_k)
+        retrieved = retriever.retrieve(
+            case["question"],
+            top_k=top_k,
+            similarity_threshold=similarity_threshold,
+        )
         insufficient = case.get("insufficient_evidence") is True
 
         detail = {
@@ -86,6 +98,7 @@ def run_benchmark(
 
     return {
         "top_k": top_k,
+        "similarity_threshold": similarity_threshold,
         "answerable_cases": len(answerable),
         "source_hits": hits,
         "source_hit_rate": hits / len(answerable) if answerable else 0.0,
@@ -112,16 +125,28 @@ def main() -> None:
         default=3,
         help=f"Number of results to retrieve (1-{MAX_TOP_K})",
     )
+    parser.add_argument(
+        "--similarity-threshold",
+        type=float,
+        default=0.30,
+        help="Minimum retrieval similarity score (-1.0 to 1.0)",
+    )
     args = parser.parse_args()
 
     if not args.cases.is_file():
         parser.error(f"evaluation dataset not found: {args.cases}")
 
     cases = json.loads(args.cases.read_text(encoding="utf-8"))
-    report = run_benchmark(cases, Retriever(), top_k=args.top_k)
+    report = run_benchmark(
+        cases,
+        Retriever(),
+        top_k=args.top_k,
+        similarity_threshold=args.similarity_threshold,
+    )
 
     print("RAG retrieval benchmark")
     print(f"Top-k: {report['top_k']}")
+    print(f"Similarity threshold: {report['similarity_threshold']:.2f}")
     print(
         f"Expected-source hits: {report['source_hits']}/"
         f"{report['answerable_cases']} "
