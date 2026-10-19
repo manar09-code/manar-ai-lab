@@ -68,6 +68,16 @@ class TestRAGRetrieval(unittest.TestCase):
                 "and a language model."
             )
         )
+    def test_rag_pipeline_query_retrieves_expected_source_at_lower_threshold(self):
+        results = self.retriever.retrieve(
+            "What are the main steps in a typical RAG pipeline?",
+            top_k=3,
+            similarity_threshold=0.25,
+        )
+
+        self.assertGreater(len(results), 0)
+        self.assertEqual(results[0]["source"], "rag_systems.md")
+        self.assertGreaterEqual(results[0]["score"], 0.25)
 
     def test_empty_query_rejected(self):
         with self.assertRaises(ValueError):
@@ -88,10 +98,7 @@ class TestRAGRetrieval(unittest.TestCase):
 
         ranks = [result["rank"] for result in results]
 
-        self.assertEqual(
-            ranks,
-            list(range(1, len(ranks) + 1)),
-        )
+        self.assertEqual(ranks, list(range(1, len(ranks) + 1)))
 
 
 if __name__ == "__main__":
