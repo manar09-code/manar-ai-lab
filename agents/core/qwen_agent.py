@@ -158,6 +158,12 @@ class QwenAgent:
                     "the question, explain the limitation instead of guessing. Keep calculations "
                     "separate: use the calculator tool for arithmetic and explain which retrieved "
                     "value was used. "
+                    "For questions that ask you to count items in retrieved evidence, enumerate "
+                    "each distinct item explicitly from the returned source text before calculating. "
+                    "Do not merge distinct criteria into fewer categories or infer a count from memory. "
+                    "Use the count supported by that enumeration in the calculator expression. "
+                    "If the retrieved evidence does not let you distinguish the items, state the "
+                    "limitation rather than guessing. "
                     "If a tool is required, respond ONLY with valid JSON "
                     "in this exact format: "
                     '{"tool":"tool_name","arguments":{"key":"value"}}. '

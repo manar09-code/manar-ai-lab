@@ -18,5 +18,8 @@ not included in its original training data.
 
 A useful RAG system should evaluate retrieval quality separately from answer
 generation quality. Retrieval metrics can include recall@k and precision@k.
-Generation can be evaluated for factual grounding, relevance, and whether
-the answer is supported by the retrieved context.
+
+Generation quality can be evaluated using these three criteria:
+1. Factual grounding.
+2. Relevance.
+3. Whether the answer is supported by retrieved context.
