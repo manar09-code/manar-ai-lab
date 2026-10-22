@@ -68,6 +68,15 @@ class TestRAGRetrieval(unittest.TestCase):
                 "and a language model."
             )
         )
+
+    def test_query_with_one_technical_term_still_expands(self):
+        expanded = expand_rag_query(
+            "What are the steps in a RAG embeddings pipeline?"
+        )
+
+        self.assertIsNotNone(expanded)
+        self.assertIn("vector index", expanded)
+
     def test_rag_pipeline_query_retrieves_expected_source_at_lower_threshold(self):
         results = self.retriever.retrieve(
             "What are the main steps in a typical RAG pipeline?",

@@ -19,13 +19,29 @@ RAG_QUERY_EXPANSION = (
 
 def expand_rag_query(query: str) -> str | None:
     """Return a domain-specific fallback for RAG queries, otherwise None."""
-    if re.search(r"\bRAG\b|retrieval[- ]augmented generation", query, re.IGNORECASE):
-        if not re.search(
-            r"\b(documents?|chunks?|embeddings?|vector index|language model)\b",
-            query,
-            re.IGNORECASE,
-        ):
-            return f"{query.strip()} {RAG_QUERY_EXPANSION}"
+    if not re.search(
+        r"\bRAG\b|retrieval[- ]augmented generation",
+        query,
+        re.IGNORECASE,
+    ):
+        return None
+
+    technical_term_patterns = (
+        r"\bdocuments?\b",
+        r"\bchunks?\b",
+        r"\bembeddings?\b",
+        r"\bvector index\b",
+        r"\blanguage model\b",
+    )
+
+    already_has_domain_terms = all(
+        re.search(pattern, query, re.IGNORECASE)
+        for pattern in technical_term_patterns
+    )
+
+    if not already_has_domain_terms:
+        return f"{query.strip()} {RAG_QUERY_EXPANSION}"
+
     return None
 
 
