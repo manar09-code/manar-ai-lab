@@ -3,6 +3,7 @@ import unittest
 from agents.evaluation.evaluate_grounded_counting import (
     EXPECTATIONS,
     evaluate_record,
+    missing_expected_cases_by_variant,
 )
 
 
@@ -92,6 +93,60 @@ class GroundedCountingEvaluationTests(unittest.TestCase):
             EXPECTATIONS["multi_05"],
         )
         self.assertFalse(scored["checks"]["final_answer"])
+
+    def test_contradictory_final_result_fails(self):
+        scored = evaluate_record(
+            make_record(
+                answer="The result is 15, but the correct final result is 16."
+            ),
+            EXPECTATIONS["multi_05"],
+        )
+        self.assertFalse(scored["checks"]["final_answer"])
+        self.assertFalse(scored["grounded_success"])
+
+    def test_contradiction_fails_even_when_expected_result_comes_last(self):
+        scored = evaluate_record(
+            make_record(
+                answer="The correct final result is 16, but the result is 15."
+            ),
+            EXPECTATIONS["multi_05"],
+        )
+        self.assertFalse(scored["checks"]["final_answer"])
+        self.assertFalse(scored["grounded_success"])
+
+    def test_result_passes_when_calculation_follows_it(self):
+        scored = evaluate_record(
+            make_record(answer="The result is 15, calculated from 3 * 5."),
+            EXPECTATIONS["multi_05"],
+        )
+        self.assertTrue(scored["checks"]["final_answer"])
+
+    def test_unlabelled_contradiction_after_result_fails(self):
+        scored = evaluate_record(
+            make_record(answer="The result is 15, but actually it's 16."),
+            EXPECTATIONS["multi_05"],
+        )
+        self.assertFalse(scored["checks"]["final_answer"])
+        self.assertFalse(scored["grounded_success"])
+
+    def test_correct_result_can_rule_out_wrong_number(self):
+        scored = evaluate_record(
+            make_record(answer="The result is 15, not 16."),
+            EXPECTATIONS["multi_05"],
+        )
+        self.assertTrue(scored["checks"]["final_answer"])
+
+    def test_missing_case_is_reported_for_each_model_variant(self):
+        records = [
+            {"id": "multi_05", "model_variant": "base"},
+            {"id": "multi_01", "model_variant": "qlora_adapter"},
+        ]
+        missing = missing_expected_cases_by_variant(
+            records,
+            {"multi_05": EXPECTATIONS["multi_05"]},
+            ("base", "qlora_adapter"),
+        )
+        self.assertEqual(missing, {"qlora_adapter": ["multi_05"]})
 
     def test_missing_tool_history_is_reported_as_unavailable(self):
         record = make_record()

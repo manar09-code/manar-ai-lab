@@ -86,6 +86,44 @@ def normalized(text):
     return re.sub(r"\s+", " ", str(text or "")).casefold()
 
 
+def final_answer_matches(answer, expected_result):
+    """Check explicit result claims and common contradictory answer phrasing."""
+    number = (
+        r"(?<![a-zA-Z0-9.])[-+]?"
+        r"\d+(?:\.\d+)?(?![a-zA-Z0-9]|\.\d)"
+    )
+    claim_pattern = (
+        rf"\b(?:final\s+)?(?:answer|result|total)\b\s*"
+        rf"(?:(?:is|was|equals?)\s*|[:=]\s*)?({number})"
+    )
+    claims = re.findall(claim_pattern, answer, flags=re.IGNORECASE)
+    expected = float(expected_result)
+
+    if any(float(value) != expected for value in claims):
+        return False
+
+    # Catch contradictions like "The result is 15, but actually it's 16."
+    # The trailing lookahead avoids mistaking an expression such as "it is
+    # 3 times 5" for a conflicting final result.
+    contrast_pattern = (
+        rf"\b(?:but|however|actually|instead)\b[^.!?\n]{{0,40}}?"
+        rf"(?:\bit\s+(?:is|was)\b|\bit['’]s\b)\s*({number})"
+        rf"(?=\s*(?:[.!?,;]|$|\b(?:because|which|since|but)\b))"
+    )
+    contrasts = re.findall(
+        contrast_pattern, answer, flags=re.IGNORECASE
+    )
+    if any(float(value) != expected for value in contrasts):
+        return False
+
+    if claims:
+        return True
+
+    numbers = re.findall(number, answer)
+    return bool(numbers) and float(numbers[-1]) == expected
+
+
+
 def evaluate_record(record, expectation):
     history_available = isinstance(record.get("tool_history"), list)
     history = record.get("tool_history", []) if history_available else []
@@ -136,14 +174,7 @@ def evaluate_record(record, expectation):
     )
 
     answer = str(record.get("answer", ""))
-    expected_result_text = str(expectation["result"])
-    final_answer_pass = bool(
-        re.search(
-            rf"(?<![a-zA-Z0-9.]){re.escape(expected_result_text)}"
-            rf"(?![a-zA-Z0-9]|\.\d)",
-            answer,
-        )
-    )
+    final_answer_pass = final_answer_matches(answer, expectation["result"])
 
     actual_tools = record.get("actual_tools") or [
         item.get("tool") for item in history
@@ -225,6 +256,24 @@ def load_records(path):
     raise ValueError(f"Unsupported evaluation JSON format: {path}")
 
 
+def missing_expected_cases_by_variant(records, selected, expected_variants):
+    """Report expected case IDs missing from each model variant."""
+    missing = {}
+    for variant in expected_variants:
+        seen_ids = {
+            row.get("id")
+            for row in records
+            if row.get("model_variant", "unknown") == variant
+        }
+        absent = [
+            case_id for case_id in selected
+            if case_id not in seen_ids
+        ]
+        if absent:
+            missing[variant] = absent
+    return missing
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Score saved multi-step agent results without model inference."
@@ -278,6 +327,34 @@ def main():
         if case_id not in seen_ids:
             skipped.append(case_id)
 
+    input_data = json.loads(args.input.read_text(encoding="utf-8"))
+    if (
+        isinstance(input_data, dict)
+        and "base" in input_data
+        and "qlora_adapter" in input_data
+        and all(
+            isinstance(input_data[name], dict)
+            for name in ("base", "qlora_adapter")
+        )
+    ):
+        expected_variants = ("base", "qlora_adapter")
+    elif (
+        isinstance(input_data, dict)
+        and isinstance(input_data.get("variants"), dict)
+    ):
+        expected_variants = tuple(input_data["variants"].keys())
+    else:
+        expected_variants = tuple(sorted({
+            record.get("model_variant", "unknown")
+            for record in records
+        }))
+        if not expected_variants:
+            expected_variants = ("unknown",)
+
+    missing_by_variant = missing_expected_cases_by_variant(
+        scored, selected, expected_variants
+    )
+
     by_variant = defaultdict(list)
     for row in scored:
         by_variant[row["model_variant"]].append(row)
@@ -308,6 +385,7 @@ def main():
         "summary_by_variant": summary,
         "cases": scored,
         "expected_cases_missing_from_input": skipped,
+        "expected_cases_missing_from_input_by_variant": missing_by_variant,
         "note": (
             "Offline checks of saved tool histories, retrieved evidence, calculator "
             "expressions/results, and final answers. Passing these checks does not "

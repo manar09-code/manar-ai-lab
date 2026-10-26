@@ -40,6 +40,10 @@ class TestCalculatorPolicy(unittest.TestCase):
             "What does the product manager do?",
             "What is the average case complexity of this algorithm?",
             "Explain percentage-based quantization.",
+            "Explain matrix multiplication.",
+            "What is the difference between addition and multiplication?",
+            "Explain division in neural networks.",
+            "What is a square matrix?",
         ]
 
         for question in questions:
@@ -50,6 +54,8 @@ class TestCalculatorPolicy(unittest.TestCase):
         questions = [
             "What is the product of 4 and 5?",
             "Calculate the average of 4 and 8.",
+            "What is 4 times 5?",
+            "What is the square of 4?",
         ]
 
         for question in questions:
