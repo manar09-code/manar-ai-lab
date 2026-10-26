@@ -1,0 +1,98 @@
+import unittest
+
+from agents.evaluation.evaluate_grounded_counting import (
+    EXPECTATIONS,
+    evaluate_record,
+)
+
+
+def make_record(
+    case_id="multi_05",
+    source="rag_systems.md",
+    text=(
+        "Generation quality can be evaluated using these three criteria: "
+        "1. Factual grounding. 2. Relevance. "
+        "3. Whether the answer is supported by retrieved context."
+    ),
+    expression="3 * 5",
+    result=15,
+    answer="The count is 3. The result is 15.",
+):
+    return {
+        "id": case_id,
+        "model_variant": "test",
+        "actual_tools": ["rag_search", "calculator"],
+        "answer": answer,
+        "tool_history": [
+            {
+                "tool": "rag_search",
+                "arguments": {"query": "criteria"},
+                "result": {
+                    "found": True,
+                    "results": [
+                        {"source": source, "text": text, "rank": 1}
+                    ],
+                },
+                "error": None,
+            },
+            {
+                "tool": "calculator",
+                "arguments": {"expression": expression},
+                "result": result,
+                "error": None,
+            },
+        ],
+    }
+
+
+class GroundedCountingEvaluationTests(unittest.TestCase):
+    def test_correct_grounded_counting_record_passes(self):
+        scored = evaluate_record(make_record(), EXPECTATIONS["multi_05"])
+        self.assertTrue(scored["grounded_success"])
+        self.assertTrue(all(scored["checks"].values()))
+
+    def test_wrong_source_fails_evidence_checks(self):
+        scored = evaluate_record(
+            make_record(source="lora_qlora.md"),
+            EXPECTATIONS["multi_05"],
+        )
+        self.assertFalse(scored["checks"]["source_retrieved"])
+        self.assertFalse(scored["checks"]["supporting_evidence"])
+        self.assertFalse(scored["grounded_success"])
+
+    def test_wrong_calculator_expression_fails(self):
+        scored = evaluate_record(
+            make_record(expression="2 * 5"),
+            EXPECTATIONS["multi_05"],
+        )
+        self.assertFalse(scored["checks"]["calculator_expression"])
+        self.assertFalse(scored["grounded_success"])
+
+    def test_wrong_calculator_result_fails(self):
+        scored = evaluate_record(
+            make_record(result=10, answer="The result is 10."),
+            EXPECTATIONS["multi_05"],
+        )
+        self.assertFalse(scored["checks"]["calculator_result"])
+        self.assertFalse(scored["checks"]["final_answer"])
+        self.assertFalse(scored["grounded_success"])
+
+    def test_missing_calculator_call_fails(self):
+        record = make_record()
+        record["tool_history"] = record["tool_history"][:1]
+        record["actual_tools"] = ["rag_search"]
+        scored = evaluate_record(record, EXPECTATIONS["multi_05"])
+        self.assertFalse(scored["checks"]["calculator_expression"])
+        self.assertFalse(scored["checks"]["calculator_result"])
+        self.assertFalse(scored["grounded_success"])
+
+    def test_final_number_match_does_not_accept_15_inside_150(self):
+        scored = evaluate_record(
+            make_record(answer="The final result is 150."),
+            EXPECTATIONS["multi_05"],
+        )
+        self.assertFalse(scored["checks"]["final_answer"])
+
+
+if __name__ == "__main__":
+    unittest.main()
