@@ -171,6 +171,64 @@ class TestAgentPolicy(unittest.TestCase):
         self.assertIn("similarity scores", system_prompt)
         self.assertIn("cite the returned source filename", follow_up)
 
+    def test_counting_instruction_supports_source_grounded_multi_step_count(self):
+        source_text = (
+            "Generation quality can be evaluated using these three criteria:\n"
+            "1. Factual grounding.\n"
+            "2. Relevance.\n"
+            "3. Whether the answer is supported by retrieved context."
+        )
+        agent = FakeAgent([
+            '{"tool":"rag_search","arguments":{"query":"RAG generation-quality criteria"}}',
+            '{"tool":"calculator","arguments":{"expression":"3*5"}}',
+            "There are three generation-quality criteria. 3 times 5 is 15. "
+            "[Source: rag_systems.md]",
+        ])
+        agent.registry = FakeRegistry(rag_result={
+            "found": True,
+            "results": [{
+                "rank": 1,
+                "score": 0.9,
+                "source": "rag_systems.md",
+                "chunk_id": "rag-generation-quality-criteria",
+                "text": source_text,
+            }],
+        })
+
+        result = agent.run(
+            "According to the internal knowledge base, how many "
+            "generation-quality criteria are listed for RAG? "
+            "Multiply the count by 5."
+        )
+
+        self.assertEqual(
+            [name for name, _ in agent.registry.calls],
+            ["rag_search", "calculator"],
+        )
+        self.assertEqual(result["tool_history"][1]["result"], 15)
+        self.assertIn("15", result["answer"])
+
+        system_prompt = agent.last_messages[0]["content"].lower()
+        self.assertIn("enumerate each distinct item explicitly", system_prompt)
+        self.assertIn(
+            "do not merge distinct criteria into fewer categories",
+            system_prompt,
+        )
+        self.assertIn(
+            "use the count supported by that enumeration in the calculator expression",
+            system_prompt,
+        )
+
+        conversation_text = "\n".join(
+            message.get("content", "") for message in agent.last_messages
+        ).lower()
+        self.assertIn("factual grounding", conversation_text)
+        self.assertIn("relevance", conversation_text)
+        self.assertIn(
+            "whether the answer is supported by retrieved context",
+            conversation_text,
+        )
+
     def test_general_question_can_be_answered_directly(self):
         agent = FakeAgent(["QLoRA uses low-rank adaptation and quantization."])
 

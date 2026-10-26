@@ -112,7 +112,7 @@ def main() -> None:
             "tool_sequence_correct": tool_sequence_correct,
             "answer_check_passed": answer_check_passed,
             "tool_calls": result["tool_calls"],
-            "tool_history": result.get("tool_history", []),
+            "tool_history": result.get("tool_history"),
             "generation_time_seconds": result["generation_time_seconds"],
             "wall_time_seconds": wall_time,
             "peak_vram_gb": result["peak_vram_gb"],

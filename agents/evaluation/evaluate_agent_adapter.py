@@ -128,7 +128,7 @@ def run_variant(
             "answer_terms": case["answer_terms"],
             "answer_check_passed": answer_ok,
             "tool_calls": result["tool_calls"],
-            "tool_history": result.get("tool_history", []),
+            "tool_history": result.get("tool_history"),
             "generation_time_seconds": round(result["generation_time_seconds"], 4),
             "wall_time_seconds": round(wall_seconds, 4),
             "peak_vram_gb": round(result["peak_vram_gb"], 3),

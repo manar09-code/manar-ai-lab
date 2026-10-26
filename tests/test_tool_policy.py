@@ -34,6 +34,34 @@ class TestCalculatorPolicy(unittest.TestCase):
         self.assertTrue(question_requires_calculator("What is 4^2?"))
         self.assertTrue(question_requires_calculator("Calculate 4**2."))
 
+
+    def test_math_terms_without_calculation_do_not_require_calculator(self):
+        questions = [
+            "What does the product manager do?",
+            "What is the average case complexity of this algorithm?",
+            "Explain percentage-based quantization.",
+            "Explain matrix multiplication.",
+            "What is the difference between addition and multiplication?",
+            "Explain division in neural networks.",
+            "What is a square matrix?",
+        ]
+
+        for question in questions:
+            with self.subTest(question=question):
+                self.assertFalse(question_requires_calculator(question))
+
+    def test_math_terms_in_actual_calculations_require_calculator(self):
+        questions = [
+            "What is the product of 4 and 5?",
+            "Calculate the average of 4 and 8.",
+            "What is 4 times 5?",
+            "What is the square of 4?",
+        ]
+
+        for question in questions:
+            with self.subTest(question=question):
+                self.assertTrue(question_requires_calculator(question))
+
     def test_general_question_does_not_require_calculator(self):
         self.assertFalse(
             question_requires_calculator("What is QLoRA and why is it useful?")

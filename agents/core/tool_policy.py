@@ -3,9 +3,17 @@ import re
 
 EXPLICIT_CALCULATION = re.compile(
     r"\b(?:calculat\w*|comput\w*|multiply|multiplied|multiplying|"
-    r"multiplication|divide|divided|dividing|division|square|squared|"
-    r"subtract\w*|addition|add|added|sum|product|times|plus|minus|"
-    r"total|average|mean|percentage|percent|arithmetic|exponent\w*)\b",
+    r"divide|divided|dividing|subtract\w*|add|added|sum)\b|"
+    r"\bsquare(?:d)?\s+(?:that|the)\s+(?:number|value)\b|"
+    r"\bsquare\s+(?:it|this\s+(?:number|value))\b|"
+    r"\bsquare(?:d)?\s+of\s+[-+]?\d+(?:\.\d+)?\b|"
+    r"\b[-+]?\d+(?:\.\d+)?\s+squared\b|"
+    r"\b(?:product|average|mean|percentage|percent|total)\s+of\s+"
+    r"[-+]?\d+(?:\.\d+)?\b|"
+    r"\b[-+]?\d+(?:\.\d+)?\s+(?:times|plus|minus)\s+"
+    r"[-+]?\d+(?:\.\d+)?\b|"
+    r"\b(?:addition|multiplication|division)\s+of\s+"
+    r"[-+]?\d+(?:\.\d+)?\s+(?:and|by)\s+[-+]?\d+(?:\.\d+)?\b",
     re.IGNORECASE,
 )
 
