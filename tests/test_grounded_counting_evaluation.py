@@ -93,6 +93,32 @@ class GroundedCountingEvaluationTests(unittest.TestCase):
         )
         self.assertFalse(scored["checks"]["final_answer"])
 
+    def test_missing_tool_history_is_reported_as_unavailable(self):
+        record = make_record()
+        del record["tool_history"]
+
+        scored = evaluate_record(record, EXPECTATIONS["multi_05"])
+
+        self.assertIsNone(scored["checks"]["source_retrieved"])
+        self.assertIsNone(scored["checks"]["supporting_evidence"])
+        self.assertIsNone(scored["checks"]["calculator_expression"])
+        self.assertIsNone(scored["checks"]["calculator_result"])
+        self.assertIn("source_retrieved", scored["unavailable_checks"])
+        self.assertFalse(scored["grounded_success"])
+
+    def test_empty_tool_history_is_not_a_grounded_success(self):
+        record = make_record()
+        record["tool_history"] = []
+        record["actual_tools"] = []
+
+        scored = evaluate_record(record, EXPECTATIONS["multi_05"])
+
+        self.assertFalse(scored["checks"]["tool_sequence"])
+        self.assertFalse(scored["checks"]["source_retrieved"])
+        self.assertFalse(scored["checks"]["calculator_expression"])
+        self.assertFalse(scored["checks"]["calculator_result"])
+        self.assertFalse(scored["grounded_success"])
+
 
 if __name__ == "__main__":
     unittest.main()
