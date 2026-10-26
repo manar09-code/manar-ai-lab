@@ -4,8 +4,10 @@ import re
 EXPLICIT_CALCULATION = re.compile(
     r"\b(?:calculat\w*|comput\w*|multiply|multiplied|multiplying|"
     r"multiplication|divide|divided|dividing|division|square|squared|"
-    r"subtract\w*|addition|add|added|sum|product|times|plus|minus|"
-    r"total|average|mean|percentage|percent|arithmetic|exponent\w*)\b",
+    r"subtract\w*|addition|add|added|sum|times|plus|minus|"
+    r"arithmetic|exponent\w*)\b|"
+    r"\b(?:product|average|mean|percentage|percent|total)\s+of\s+"
+    r"[-+]?\d+(?:\.\d+)?\b",
     re.IGNORECASE,
 )
 
