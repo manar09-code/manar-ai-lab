@@ -45,7 +45,7 @@ The evaluation uses exact tool-sequence matching and heuristic answer-term check
 
 **Decision:** Do not deploy this adapter or continue training blindly. Inspect the failed multi-step examples, verify training/runtime chat-template alignment, review dataset quality, and improve evaluation before another run.
 
-Raw run outputs remain under the VM's ignored `outputs/` directory; this report summarizes the recorded results.
+The recovered full comparison report, including all 30 individual cases for each model variant, is preserved in `docs/experiments/012-agent-qlora-tool-use-report.json`. Its SHA-256 checksum matches the October 14 backup archive.
 
 ## Follow-up: runtime policy evaluation
 

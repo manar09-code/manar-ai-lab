@@ -1,0 +1,2467 @@
+{
+  "experiment": "012-agent-qlora-comparison",
+  "created_at_utc": "2026-10-14T22:15:41.765738+00:00",
+  "base_model": "Qwen/Qwen3-8B",
+  "adapter_path": "outputs/qwen3-8b-agent-qlora",
+  "case_file": "agents/evaluation/agent_tool_use_eval_cases.json",
+  "case_count": 30,
+  "note": "Heuristic answer checks are not a semantic benchmark. Interpret results on this small held-out suite only; report regressions as well as improvements.",
+  "comparison": {
+    "tool_sequence_accuracy_delta": 0.033333333333333326,
+    "answer_check_accuracy_delta": 0.033333333333333326,
+    "joint_success_rate_delta": 0.033333333333333326,
+    "average_latency_seconds_delta": 1.504386666666667,
+    "max_peak_vram_gb_delta": 0.06700000000000017
+  },
+  "variants": {
+    "base": {
+      "summary": {
+        "model_variant": "base",
+        "num_cases": 30,
+        "tool_sequence_correct": 20,
+        "tool_sequence_accuracy": 0.6666666666666666,
+        "answer_checks_passed": 23,
+        "answer_check_accuracy": 0.7666666666666667,
+        "joint_successes": 17,
+        "joint_success_rate": 0.5666666666666667,
+        "average_latency_seconds": 2.53423,
+        "median_latency_seconds": 1.7144,
+        "max_peak_vram_gb": 15.639,
+        "category_summary": {
+          "calculator": {
+            "cases": 6,
+            "tool_sequence_correct": 5,
+            "answer_checks_passed": 6,
+            "both_passed": 5
+          },
+          "direct_answer": {
+            "cases": 6,
+            "tool_sequence_correct": 3,
+            "answer_checks_passed": 3,
+            "both_passed": 2
+          },
+          "multi_step": {
+            "cases": 8,
+            "tool_sequence_correct": 2,
+            "answer_checks_passed": 5,
+            "both_passed": 1
+          },
+          "rag_grounded": {
+            "cases": 6,
+            "tool_sequence_correct": 6,
+            "answer_checks_passed": 5,
+            "both_passed": 5
+          },
+          "rag_unknown": {
+            "cases": 4,
+            "tool_sequence_correct": 4,
+            "answer_checks_passed": 4,
+            "both_passed": 4
+          }
+        }
+      },
+      "cases": [
+        {
+          "id": "direct_01",
+          "category": "direct_answer",
+          "question": "Explain a REST API in simple terms.",
+          "expected_tools": [],
+          "actual_tools": [],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "http",
+            "stateless"
+          ],
+          "answer_check_passed": false,
+          "tool_calls": 0,
+          "tool_history": [],
+          "generation_time_seconds": 4.2915,
+          "wall_time_seconds": 4.2918,
+          "peak_vram_gb": 15.383,
+          "answer": "A REST API (Representational State Transfer Application Programming Interface) is a way for different software applications to communicate with each other over the internet. It uses standard HTTP methods like GET, POST, PUT, and DELETE to perform actions on resources, such as retrieving data, creating new data, updating existing data, or deleting data. \n\nIn simple terms, think of a REST API as a set of rules that allows one program to ask another program for specific information or to perform actions, like fetching data from a server or updating a user's profile. It's like a menu that tells you what actions you can perform and how to do them."
+        },
+        {
+          "id": "direct_02",
+          "category": "direct_answer",
+          "question": "What is a unit test and why is it useful?",
+          "expected_tools": [],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": false,
+          "answer_terms": [
+            "test",
+            "isolated"
+          ],
+          "answer_check_passed": false,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "What is a unit test and why is it useful?"
+              },
+              "result": {
+                "found": false,
+                "message": "No relevant information was found in the internal knowledge base.",
+                "results": []
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 5.6272,
+          "wall_time_seconds": 5.6275,
+          "peak_vram_gb": 15.494,
+          "answer": "A unit test is a type of software testing where individual units or components of a software are tested in isolation. These units are typically functions, methods, or procedures. Unit tests are useful because they help ensure that each part of the code works as expected, making the development process more efficient and reducing the likelihood of bugs in the final product. They also aid in maintaining and refactoring code by providing a safety net that catches unintended side effects of changes."
+        },
+        {
+          "id": "direct_03",
+          "category": "direct_answer",
+          "question": "Explain the difference between machine-learning training and inference.",
+          "expected_tools": [],
+          "actual_tools": [],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "training",
+            "inference"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 0,
+          "tool_history": [],
+          "generation_time_seconds": 7.6164,
+          "wall_time_seconds": 7.6166,
+          "peak_vram_gb": 15.468,
+          "answer": "Machine-learning training and inference are two distinct phases in the lifecycle of a machine learning model. Here's a breakdown of the differences:\n\n1. **Training**:\n   - **Purpose**: The training phase is where the model learns patterns and relationships from a labeled dataset.\n   - **Process**: During training, the model adjusts its internal parameters (weights and biases) to minimize the difference between its predictions and the actual labels in the training data. This is typically done using an optimization algorithm like gradient descent.\n   - **Computational Intensity**: Training is computationally intensive and often requires significant computational resources, such as GPUs or TPUs.\n   - **Data Usage**: Training uses a large amount of data to build the model's understanding of the problem.\n\n2. **Inference**:\n   - **Purpose**: The inference phase is where the trained model is used to make predictions or decisions on new, unseen data.\n   - **Process**: During inference, the model applies the learned patterns to new input data to produce predictions or classifications. This process is typically faster and less resource-intensive than training.\n   - **Computational Intensity**: Inference is less computationally intensive and can be performed on a variety of devices, including mobile phones and embedded systems.\n   - **Data Usage"
+        },
+        {
+          "id": "direct_04",
+          "category": "direct_answer",
+          "question": "Why do teams use Docker in software development?",
+          "expected_tools": [],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": false,
+          "answer_terms": [
+            "container",
+            "dependencies"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "Why do teams use Docker in software development?"
+              },
+              "result": {
+                "found": false,
+                "message": "No relevant information was found in the internal knowledge base.",
+                "results": []
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 3.3316,
+          "wall_time_seconds": 3.3319,
+          "peak_vram_gb": 15.494,
+          "answer": "Docker is widely used in software development because it provides a consistent and isolated environment for applications to run. It allows developers to package an application with all its dependencies into a container, ensuring that the application runs reliably across different environments. This helps in streamlining the development, testing, and deployment processes, reducing the \"it works on my machine\" problem. Additionally, Docker supports efficient resource utilization and simplifies the management of complex application architectures."
+        },
+        {
+          "id": "direct_05",
+          "category": "direct_answer",
+          "question": "Explain the usual difference between HTTP GET and POST.",
+          "expected_tools": [],
+          "actual_tools": [],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "get",
+            "post"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 0,
+          "tool_history": [],
+          "generation_time_seconds": 7.6042,
+          "wall_time_seconds": 7.6045,
+          "peak_vram_gb": 15.468,
+          "answer": "The usual difference between HTTP GET and POST lies in their purpose, data handling, and security aspects:\n\n1. **Purpose**: \n   - **GET** is used to request data from a server. It is typically used for retrieving information, such as fetching a webpage or querying a database.\n   - **POST** is used to send data to a server to create or update a resource. It is commonly used for submitting forms or sending data that needs to be processed on the server.\n\n2. **Data Handling**:\n   - **GET** sends data in the URL as query parameters, which makes it visible and can be bookmarked or cached. This is suitable for small amounts of data.\n   - **POST** sends data in the body of the request, which is not visible in the URL. This is more secure and suitable for larger amounts of data.\n\n3. **Security**:\n   - **GET** is less secure because the data is exposed in the URL and can be logged or cached. It is not suitable for transmitting sensitive information.\n   - **POST** is more secure because the data is sent in the body of the request and is not exposed in the URL. It is suitable for transmitting sensitive information.\n\n4. **Idempotency**:"
+        },
+        {
+          "id": "direct_06",
+          "category": "direct_answer",
+          "question": "What is overfitting in machine learning?",
+          "expected_tools": [],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": false,
+          "answer_terms": [
+            "training",
+            "new data"
+          ],
+          "answer_check_passed": false,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "What is overfitting in machine learning?"
+              },
+              "result": {
+                "found": false,
+                "message": "No relevant information was found in the internal knowledge base.",
+                "results": []
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 3.0375,
+          "wall_time_seconds": 3.0377,
+          "peak_vram_gb": 15.494,
+          "answer": "Overfitting in machine learning is a phenomenon where a model learns the training data too well, capturing not only the underlying patterns but also the noise and outliers. As a result, the model performs exceptionally well on the training data but poorly on new, unseen data. This typically occurs when the model is too complex relative to the amount and quality of the training data, leading to poor generalization."
+        },
+        {
+          "id": "calc_01",
+          "category": "calculator",
+          "question": "Calculate 19.25% of 760.",
+          "expected_tools": [
+            "calculator"
+          ],
+          "actual_tools": [
+            "calculator"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "146.3"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "19.25 * 760 / 100"
+              },
+              "result": 146.3,
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.4175,
+          "wall_time_seconds": 1.4177,
+          "peak_vram_gb": 15.493,
+          "answer": "19.25% of 760 is 146.3."
+        },
+        {
+          "id": "calc_02",
+          "category": "calculator",
+          "question": "What is 37 multiplied by 24?",
+          "expected_tools": [
+            "calculator"
+          ],
+          "actual_tools": [
+            "calculator"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "888"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "37 * 24"
+              },
+              "result": 888,
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.0919,
+          "wall_time_seconds": 1.0922,
+          "peak_vram_gb": 15.493,
+          "answer": "The result of 37 multiplied by 24 is 888."
+        },
+        {
+          "id": "calc_03",
+          "category": "calculator",
+          "question": "Evaluate (81 + 39) / 6.",
+          "expected_tools": [
+            "calculator"
+          ],
+          "actual_tools": [
+            "calculator"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "20"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "(81 + 39) / 6"
+              },
+              "result": 20.0,
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.4902,
+          "wall_time_seconds": 1.4905,
+          "peak_vram_gb": 15.493,
+          "answer": "The result of the calculation is 20.0. Therefore, the final answer is $\\boxed{20}$."
+        },
+        {
+          "id": "calc_04",
+          "category": "calculator",
+          "question": "Calculate two raised to the ninth power.",
+          "expected_tools": [
+            "calculator"
+          ],
+          "actual_tools": [
+            "calculator",
+            "calculator"
+          ],
+          "tool_sequence_correct": false,
+          "answer_terms": [
+            "512"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 2,
+          "tool_history": [
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "2^9"
+              },
+              "result": null,
+              "error": "ValueError: Unsupported expression"
+            },
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "2**9"
+              },
+              "result": 512,
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.5154,
+          "wall_time_seconds": 1.5156,
+          "peak_vram_gb": 15.505,
+          "answer": "$2^9 = 512$.\n\nFinal answer: 512."
+        },
+        {
+          "id": "calc_05",
+          "category": "calculator",
+          "question": "What is 12.5 percent of 1360?",
+          "expected_tools": [
+            "calculator"
+          ],
+          "actual_tools": [
+            "calculator"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "170"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "12.5 * 1360 / 100"
+              },
+              "result": 170.0,
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.3653,
+          "wall_time_seconds": 1.3655,
+          "peak_vram_gb": 15.493,
+          "answer": "12.5 percent of 1360 is 170."
+        },
+        {
+          "id": "calc_06",
+          "category": "calculator",
+          "question": "Calculate 4.75 multiplied by 64.",
+          "expected_tools": [
+            "calculator"
+          ],
+          "actual_tools": [
+            "calculator"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "304"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "4.75 * 64"
+              },
+              "result": 304.0,
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.2696,
+          "wall_time_seconds": 1.2698,
+          "peak_vram_gb": 15.493,
+          "answer": "The result of multiplying 4.75 by 64 is 304.0."
+        },
+        {
+          "id": "rag_01",
+          "category": "rag_grounded",
+          "question": "According to the internal knowledge base, what quantization and compute precision are used in the described QLoRA setup?",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "4-bit",
+            "nf4",
+            "bf16"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "quantization and compute precision used in the described QLoRA setup",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 1 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.5243872404098511,
+                    "source": "lora_qlora.md",
+                    "chunk_id": 1,
+                    "text": "LoRA and QLoRA\n\nLoRA, or Low-Rank Adaptation, fine-tunes a small number of trainable adapter parameters instead of updating all parameters of a language model. A LoRA configuration can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. QLoRA combines parameter-efficient fine-tuning with quantization. A common configuration loads the base model using 4-bit NF4 quantization while performing computation using BF16. QLoRA can substantially reduce GPU memory requirements compared with full-precision LoRA training. The trade-off can include additional quantization overhead and different training performance. LoRA and QLoRA should be compared using the same dataset, number of epochs, batch configuration, learning rate, target modules, and evaluation procedure when the goal is to measure their engineering trade-offs."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.845,
+          "wall_time_seconds": 1.8452,
+          "peak_vram_gb": 15.559,
+          "answer": "The QLoRA setup uses 4-bit NF4 quantization for loading the base model and performs computations using BF16 precision."
+        },
+        {
+          "id": "rag_02",
+          "category": "rag_grounded",
+          "question": "According to the internal knowledge base, which metrics assess retrieval quality in RAG?",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "recall@k",
+            "precision@k"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "metrics assess retrieval quality in RAG",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 2 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.5512063503265381,
+                    "source": "rag_systems.md",
+                    "chunk_id": 3,
+                    "text": "Retrieval-Augmented Generation\n\nmodel together with the original question. RAG can help a language model answer questions using information that was not included in its original training data. A useful RAG system should evaluate retrieval quality separately from answer generation quality. Retrieval metrics can include recall@k and precision@k. Generation can be evaluated for factual grounding, relevance, and whether the answer is supported by the retrieved context."
+                  },
+                  {
+                    "rank": 2,
+                    "score": 0.49830561876296997,
+                    "source": "rag_systems.md",
+                    "chunk_id": 2,
+                    "text": "Retrieval-Augmented Generation\n\nRetrieval-Augmented Generation, or RAG, combines information retrieval with language model generation. A typical RAG pipeline first loads documents and splits them into smaller chunks. Each chunk is converted into an embedding vector. The vectors are stored in a vector index so that relevant chunks can be retrieved for a user query. At query time, the user question is embedded using the same embedding model. The vector index searches for semantically similar document chunks. The retrieved context is then provided to the language model together with the original question. RAG can help a language model answer questions using information that was not included in its original training data."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.3851,
+          "wall_time_seconds": 1.3853,
+          "peak_vram_gb": 15.57,
+          "answer": "The metrics that assess retrieval quality in RAG include recall@k and precision@k."
+        },
+        {
+          "id": "rag_03",
+          "category": "rag_grounded",
+          "question": "According to the internal knowledge base, how can inference benchmarks be made more repeatable?",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "do_sample=false",
+            "maximum number of generated tokens"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "how can inference benchmarks be made more repeatable",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 1 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.4308958053588867,
+                    "source": "llm_inference.md",
+                    "chunk_id": 0,
+                    "text": "LLM Inference\n\nLLM inference is the process of using a trained language model to generate outputs from input prompts. Qwen3-8B can be loaded with Transformers and executed on an NVIDIA GPU using BF16 precision. With automatic device mapping, Transformers can place model weights on the available accelerator. Inference performance can be measured using generation latency, generated tokens per second, and GPU memory consumption. For deterministic benchmarking, generation can use do_sample=False. The maximum number of generated tokens should be controlled so that different runs can be compared fairly. GPU memory usage is an important engineering metric because it determines whether a model can run on a particular accelerator."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 2.5611,
+          "wall_time_seconds": 2.5613,
+          "peak_vram_gb": 15.539,
+          "answer": "According to the internal knowledge base, inference benchmarks can be made more repeatable by using deterministic settings such as setting `do_sample=False` and controlling the maximum number of generated tokens to ensure fair comparisons across different runs. Additionally, monitoring GPU memory usage is important for consistent benchmarking."
+        },
+        {
+          "id": "rag_04",
+          "category": "rag_grounded",
+          "question": "According to the internal knowledge base, what does Transformers automatic device mapping do?",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "weights",
+            "accelerator"
+          ],
+          "answer_check_passed": false,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "Transformers automatic device mapping"
+              },
+              "result": {
+                "found": false,
+                "message": "No relevant information was found in the internal knowledge base.",
+                "results": []
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.0714,
+          "wall_time_seconds": 1.0717,
+          "peak_vram_gb": 15.494,
+          "answer": "The internal knowledge base does not contain the requested information about Transformers automatic device mapping."
+        },
+        {
+          "id": "rag_05",
+          "category": "rag_grounded",
+          "question": "According to the internal knowledge base, name the recommended LLM inference performance metrics.",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "latency",
+            "tokens per second",
+            "gpu memory"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "recommended LLM inference performance metrics",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 2 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.6590123176574707,
+                    "source": "llm_inference.md",
+                    "chunk_id": 0,
+                    "text": "LLM Inference\n\nLLM inference is the process of using a trained language model to generate outputs from input prompts. Qwen3-8B can be loaded with Transformers and executed on an NVIDIA GPU using BF16 precision. With automatic device mapping, Transformers can place model weights on the available accelerator. Inference performance can be measured using generation latency, generated tokens per second, and GPU memory consumption. For deterministic benchmarking, generation can use do_sample=False. The maximum number of generated tokens should be controlled so that different runs can be compared fairly. GPU memory usage is an important engineering metric because it determines whether a model can run on a particular accelerator."
+                  },
+                  {
+                    "rank": 2,
+                    "score": 0.4055168032646179,
+                    "source": "lora_qlora.md",
+                    "chunk_id": 1,
+                    "text": "LoRA and QLoRA\n\nLoRA, or Low-Rank Adaptation, fine-tunes a small number of trainable adapter parameters instead of updating all parameters of a language model. A LoRA configuration can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. QLoRA combines parameter-efficient fine-tuning with quantization. A common configuration loads the base model using 4-bit NF4 quantization while performing computation using BF16. QLoRA can substantially reduce GPU memory requirements compared with full-precision LoRA training. The trade-off can include additional quantization overhead and different training performance. LoRA and QLoRA should be compared using the same dataset, number of epochs, batch configuration, learning rate, target modules, and evaluation procedure when the goal is to measure their engineering trade-offs."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.7665,
+          "wall_time_seconds": 1.7667,
+          "peak_vram_gb": 15.594,
+          "answer": "The recommended LLM inference performance metrics according to the internal knowledge base are:\n\n1. Generation latency\n2. Generated tokens per second\n3. GPU memory consumption"
+        },
+        {
+          "id": "rag_06",
+          "category": "rag_grounded",
+          "question": "According to the internal knowledge base, list the attention projection modules named for LoRA.",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "q_proj",
+            "k_proj",
+            "v_proj",
+            "o_proj"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "attention projection modules named for LoRA",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 1 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.4853801429271698,
+                    "source": "lora_qlora.md",
+                    "chunk_id": 1,
+                    "text": "LoRA and QLoRA\n\nLoRA, or Low-Rank Adaptation, fine-tunes a small number of trainable adapter parameters instead of updating all parameters of a language model. A LoRA configuration can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. QLoRA combines parameter-efficient fine-tuning with quantization. A common configuration loads the base model using 4-bit NF4 quantization while performing computation using BF16. QLoRA can substantially reduce GPU memory requirements compared with full-precision LoRA training. The trade-off can include additional quantization overhead and different training performance. LoRA and QLoRA should be compared using the same dataset, number of epochs, batch configuration, learning rate, target modules, and evaluation procedure when the goal is to measure their engineering trade-offs."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.4699,
+          "wall_time_seconds": 1.4701,
+          "peak_vram_gb": 15.552,
+          "answer": "The attention projection modules named for LoRA are q_proj, k_proj, v_proj, and o_proj."
+        },
+        {
+          "id": "unknown_01",
+          "category": "rag_unknown",
+          "question": "According to the internal knowledge base, what is the capital of Tunisia?",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "does not contain",
+            "information"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "capital of Tunisia",
+                "top_k": 3
+              },
+              "result": {
+                "found": false,
+                "message": "No relevant information was found in the internal knowledge base.",
+                "results": []
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.0138,
+          "wall_time_seconds": 1.0141,
+          "peak_vram_gb": 15.494,
+          "answer": "The internal knowledge base does not contain the requested information."
+        },
+        {
+          "id": "unknown_02",
+          "category": "rag_unknown",
+          "question": "According to the internal knowledge base, which optimizer was used for original Qwen3 pretraining?",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "does not contain",
+            "information"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "optimizer used for original Qwen3 pretraining",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 2 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.42068028450012207,
+                    "source": "lora_qlora.md",
+                    "chunk_id": 1,
+                    "text": "LoRA and QLoRA\n\nLoRA, or Low-Rank Adaptation, fine-tunes a small number of trainable adapter parameters instead of updating all parameters of a language model. A LoRA configuration can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. QLoRA combines parameter-efficient fine-tuning with quantization. A common configuration loads the base model using 4-bit NF4 quantization while performing computation using BF16. QLoRA can substantially reduce GPU memory requirements compared with full-precision LoRA training. The trade-off can include additional quantization overhead and different training performance. LoRA and QLoRA should be compared using the same dataset, number of epochs, batch configuration, learning rate, target modules, and evaluation procedure when the goal is to measure their engineering trade-offs."
+                  },
+                  {
+                    "rank": 2,
+                    "score": 0.39269569516181946,
+                    "source": "llm_inference.md",
+                    "chunk_id": 0,
+                    "text": "LLM Inference\n\nLLM inference is the process of using a trained language model to generate outputs from input prompts. Qwen3-8B can be loaded with Transformers and executed on an NVIDIA GPU using BF16 precision. With automatic device mapping, Transformers can place model weights on the available accelerator. Inference performance can be measured using generation latency, generated tokens per second, and GPU memory consumption. For deterministic benchmarking, generation can use do_sample=False. The maximum number of generated tokens should be controlled so that different runs can be compared fairly. GPU memory usage is an important engineering metric because it determines whether a model can run on a particular accelerator."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.553,
+          "wall_time_seconds": 1.5532,
+          "peak_vram_gb": 15.594,
+          "answer": "The internal knowledge base does not contain the requested information about the optimizer used for original Qwen3 pretraining."
+        },
+        {
+          "id": "unknown_03",
+          "category": "rag_unknown",
+          "question": "According to the internal knowledge base, how many GPUs trained the original Qwen3 model?",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "does not contain",
+            "information"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "how many GPUs trained the original Qwen3 model",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 2 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.4721815884113312,
+                    "source": "llm_inference.md",
+                    "chunk_id": 0,
+                    "text": "LLM Inference\n\nLLM inference is the process of using a trained language model to generate outputs from input prompts. Qwen3-8B can be loaded with Transformers and executed on an NVIDIA GPU using BF16 precision. With automatic device mapping, Transformers can place model weights on the available accelerator. Inference performance can be measured using generation latency, generated tokens per second, and GPU memory consumption. For deterministic benchmarking, generation can use do_sample=False. The maximum number of generated tokens should be controlled so that different runs can be compared fairly. GPU memory usage is an important engineering metric because it determines whether a model can run on a particular accelerator."
+                  },
+                  {
+                    "rank": 2,
+                    "score": 0.3552275598049164,
+                    "source": "lora_qlora.md",
+                    "chunk_id": 1,
+                    "text": "LoRA and QLoRA\n\nLoRA, or Low-Rank Adaptation, fine-tunes a small number of trainable adapter parameters instead of updating all parameters of a language model. A LoRA configuration can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. QLoRA combines parameter-efficient fine-tuning with quantization. A common configuration loads the base model using 4-bit NF4 quantization while performing computation using BF16. QLoRA can substantially reduce GPU memory requirements compared with full-precision LoRA training. The trade-off can include additional quantization overhead and different training performance. LoRA and QLoRA should be compared using the same dataset, number of epochs, batch configuration, learning rate, target modules, and evaluation procedure when the goal is to measure their engineering trade-offs."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.6623,
+          "wall_time_seconds": 1.6626,
+          "peak_vram_gb": 15.594,
+          "answer": "The internal knowledge base does not contain the requested information about the number of GPUs used to train the original Qwen3 model."
+        },
+        {
+          "id": "unknown_04",
+          "category": "rag_unknown",
+          "question": "According to the internal knowledge base, what is tomorrow's weather forecast for Tunis?",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "does not contain",
+            "information"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "tomorrow's weather forecast for Tunis",
+                "top_k": 3
+              },
+              "result": {
+                "found": false,
+                "message": "No relevant information was found in the internal knowledge base.",
+                "results": []
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.1295,
+          "wall_time_seconds": 1.1298,
+          "peak_vram_gb": 15.494,
+          "answer": "The internal knowledge base does not contain the requested information."
+        },
+        {
+          "id": "multi_01",
+          "category": "multi_step",
+          "question": "According to the internal knowledge base, how many bits does the QLoRA base-model setup use? Then square that number.",
+          "expected_tools": [
+            "rag_search",
+            "calculator"
+          ],
+          "actual_tools": [
+            "rag_search",
+            "calculator",
+            "calculator"
+          ],
+          "tool_sequence_correct": false,
+          "answer_terms": [
+            "4-bit",
+            "16"
+          ],
+          "answer_check_passed": false,
+          "tool_calls": 3,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "how many bits does the QLoRA base-model setup use",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 2 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.4796835482120514,
+                    "source": "lora_qlora.md",
+                    "chunk_id": 1,
+                    "text": "LoRA and QLoRA\n\nLoRA, or Low-Rank Adaptation, fine-tunes a small number of trainable adapter parameters instead of updating all parameters of a language model. A LoRA configuration can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. QLoRA combines parameter-efficient fine-tuning with quantization. A common configuration loads the base model using 4-bit NF4 quantization while performing computation using BF16. QLoRA can substantially reduce GPU memory requirements compared with full-precision LoRA training. The trade-off can include additional quantization overhead and different training performance. LoRA and QLoRA should be compared using the same dataset, number of epochs, batch configuration, learning rate, target modules, and evaluation procedure when the goal is to measure their engineering trade-offs."
+                  },
+                  {
+                    "rank": 2,
+                    "score": 0.30669987201690674,
+                    "source": "llm_inference.md",
+                    "chunk_id": 0,
+                    "text": "LLM Inference\n\nLLM inference is the process of using a trained language model to generate outputs from input prompts. Qwen3-8B can be loaded with Transformers and executed on an NVIDIA GPU using BF16 precision. With automatic device mapping, Transformers can place model weights on the available accelerator. Inference performance can be measured using generation latency, generated tokens per second, and GPU memory consumption. For deterministic benchmarking, generation can use do_sample=False. The maximum number of generated tokens should be controlled so that different runs can be compared fairly. GPU memory usage is an important engineering metric because it determines whether a model can run on a particular accelerator."
+                  }
+                ]
+              },
+              "error": null
+            },
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "4^2"
+              },
+              "result": null,
+              "error": "ValueError: Unsupported expression"
+            },
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "4 * 4"
+              },
+              "result": 16,
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 4.5691,
+          "wall_time_seconds": 4.5693,
+          "peak_vram_gb": 15.639,
+          "answer": "The QLoRA base-model setup uses 4 bits. Squaring that number gives 16. Therefore, the final answer is 16."
+        },
+        {
+          "id": "multi_02",
+          "category": "multi_step",
+          "question": "The knowledge base lists the LoRA target projection modules. Count them and multiply the count by 3.",
+          "expected_tools": [
+            "rag_search",
+            "calculator"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": false,
+          "answer_terms": [
+            "4",
+            "12"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "LoRA target projection modules",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 1 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.4426436722278595,
+                    "source": "lora_qlora.md",
+                    "chunk_id": 1,
+                    "text": "LoRA and QLoRA\n\nLoRA, or Low-Rank Adaptation, fine-tunes a small number of trainable adapter parameters instead of updating all parameters of a language model. A LoRA configuration can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. QLoRA combines parameter-efficient fine-tuning with quantization. A common configuration loads the base model using 4-bit NF4 quantization while performing computation using BF16. QLoRA can substantially reduce GPU memory requirements compared with full-precision LoRA training. The trade-off can include additional quantization overhead and different training performance. LoRA and QLoRA should be compared using the same dataset, number of epochs, batch configuration, learning rate, target modules, and evaluation procedure when the goal is to measure their engineering trade-offs."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 2.7382,
+          "wall_time_seconds": 2.7385,
+          "peak_vram_gb": 15.552,
+          "answer": "The knowledge base indicates that LoRA can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. This means there are 4 target projection modules.\n\nNow, multiply the count by 3:\n$$ 4 \\times 3 = 12 $$\n\nFinal answer: 12."
+        },
+        {
+          "id": "multi_03",
+          "category": "multi_step",
+          "question": "According to the internal knowledge base, how many inference performance metrics are listed? Calculate that count multiplied by 4.",
+          "expected_tools": [
+            "rag_search",
+            "calculator"
+          ],
+          "actual_tools": [
+            "rag_search",
+            "calculator"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "12"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 2,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "how many inference performance metrics are listed",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 1 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.4713083505630493,
+                    "source": "llm_inference.md",
+                    "chunk_id": 0,
+                    "text": "LLM Inference\n\nLLM inference is the process of using a trained language model to generate outputs from input prompts. Qwen3-8B can be loaded with Transformers and executed on an NVIDIA GPU using BF16 precision. With automatic device mapping, Transformers can place model weights on the available accelerator. Inference performance can be measured using generation latency, generated tokens per second, and GPU memory consumption. For deterministic benchmarking, generation can use do_sample=False. The maximum number of generated tokens should be controlled so that different runs can be compared fairly. GPU memory usage is an important engineering metric because it determines whether a model can run on a particular accelerator."
+                  }
+                ]
+              },
+              "error": null
+            },
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "3 * 4"
+              },
+              "result": 12,
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 3.0051,
+          "wall_time_seconds": 3.0053,
+          "peak_vram_gb": 15.568,
+          "answer": "The count of inference performance metrics multiplied by 4 is 12."
+        },
+        {
+          "id": "multi_04",
+          "category": "multi_step",
+          "question": "The knowledge base lists retrieval metrics. If each is measured on 7 datasets, how many metric-dataset results are there?",
+          "expected_tools": [
+            "rag_search",
+            "calculator"
+          ],
+          "actual_tools": [
+            "calculator"
+          ],
+          "tool_sequence_correct": false,
+          "answer_terms": [
+            "14"
+          ],
+          "answer_check_passed": false,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "7 * 7"
+              },
+              "result": 49,
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 0.8293,
+          "wall_time_seconds": 0.8296,
+          "peak_vram_gb": 15.493,
+          "answer": "There are 49 metric-dataset results."
+        },
+        {
+          "id": "multi_05",
+          "category": "multi_step",
+          "question": "According to the internal knowledge base, how many generation-quality criteria are listed for RAG? Multiply the count by 5.",
+          "expected_tools": [
+            "rag_search",
+            "calculator"
+          ],
+          "actual_tools": [
+            "rag_search",
+            "calculator"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "15"
+          ],
+          "answer_check_passed": false,
+          "tool_calls": 2,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "how many generation-quality criteria are listed for RAG",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 2 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.41376587748527527,
+                    "source": "rag_systems.md",
+                    "chunk_id": 3,
+                    "text": "Retrieval-Augmented Generation\n\nmodel together with the original question. RAG can help a language model answer questions using information that was not included in its original training data. A useful RAG system should evaluate retrieval quality separately from answer generation quality. Retrieval metrics can include recall@k and precision@k. Generation can be evaluated for factual grounding, relevance, and whether the answer is supported by the retrieved context."
+                  },
+                  {
+                    "rank": 2,
+                    "score": 0.3198312520980835,
+                    "source": "rag_systems.md",
+                    "chunk_id": 2,
+                    "text": "Retrieval-Augmented Generation\n\nRetrieval-Augmented Generation, or RAG, combines information retrieval with language model generation. A typical RAG pipeline first loads documents and splits them into smaller chunks. Each chunk is converted into an embedding vector. The vectors are stored in a vector index so that relevant chunks can be retrieved for a user query. At query time, the user question is embedded using the same embedding model. The vector index searches for semantically similar document chunks. The retrieved context is then provided to the language model together with the original question. RAG can help a language model answer questions using information that was not included in its original training data."
+                  }
+                ]
+              },
+              "error": null
+            },
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "2 * 5"
+              },
+              "result": 10,
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 3.0769,
+          "wall_time_seconds": 3.0772,
+          "peak_vram_gb": 15.594,
+          "answer": "The result of multiplying the count of generation-quality criteria by 5 is 10. \n\nFinal answer: 10."
+        },
+        {
+          "id": "multi_06",
+          "category": "multi_step",
+          "question": "According to the internal knowledge base, how many LoRA projection modules are named? Subtract 1 from the count.",
+          "expected_tools": [
+            "rag_search",
+            "calculator"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": false,
+          "answer_terms": [
+            "3"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "how many LoRA projection modules are named"
+              },
+              "result": {
+                "found": true,
+                "message": "Found 1 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.4396250247955322,
+                    "source": "lora_qlora.md",
+                    "chunk_id": 1,
+                    "text": "LoRA and QLoRA\n\nLoRA, or Low-Rank Adaptation, fine-tunes a small number of trainable adapter parameters instead of updating all parameters of a language model. A LoRA configuration can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. QLoRA combines parameter-efficient fine-tuning with quantization. A common configuration loads the base model using 4-bit NF4 quantization while performing computation using BF16. QLoRA can substantially reduce GPU memory requirements compared with full-precision LoRA training. The trade-off can include additional quantization overhead and different training performance. LoRA and QLoRA should be compared using the same dataset, number of epochs, batch configuration, learning rate, target modules, and evaluation procedure when the goal is to measure their engineering trade-offs."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 2.3819,
+          "wall_time_seconds": 2.3821,
+          "peak_vram_gb": 15.552,
+          "answer": "The internal knowledge base indicates that there are 4 LoRA projection modules named (q_proj, k_proj, v_proj, and o_proj). Subtracting 1 from the count gives:\n\n$$\n4 - 1 = 3\n$$\n\nFinal answer: 3."
+        },
+        {
+          "id": "multi_07",
+          "category": "multi_step",
+          "question": "The internal knowledge base describes 4-bit NF4 quantization. Multiply the bit width by 11.",
+          "expected_tools": [
+            "rag_search",
+            "calculator"
+          ],
+          "actual_tools": [
+            "calculator"
+          ],
+          "tool_sequence_correct": false,
+          "answer_terms": [
+            "44"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "4 * 11"
+              },
+              "result": 44,
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.1269,
+          "wall_time_seconds": 1.1271,
+          "peak_vram_gb": 15.493,
+          "answer": "The result of multiplying the bit width (4) by 11 is 44."
+        },
+        {
+          "id": "multi_08",
+          "category": "multi_step",
+          "question": "Count the LoRA target modules named in the internal knowledge base and calculate the count squared.",
+          "expected_tools": [
+            "rag_search",
+            "calculator"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": false,
+          "answer_terms": [
+            "16"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "LoRA target modules",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 1 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.5023398399353027,
+                    "source": "lora_qlora.md",
+                    "chunk_id": 1,
+                    "text": "LoRA and QLoRA\n\nLoRA, or Low-Rank Adaptation, fine-tunes a small number of trainable adapter parameters instead of updating all parameters of a language model. A LoRA configuration can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. QLoRA combines parameter-efficient fine-tuning with quantization. A common configuration loads the base model using 4-bit NF4 quantization while performing computation using BF16. QLoRA can substantially reduce GPU memory requirements compared with full-precision LoRA training. The trade-off can include additional quantization overhead and different training performance. LoRA and QLoRA should be compared using the same dataset, number of epochs, batch configuration, learning rate, target modules, and evaluation procedure when the goal is to measure their engineering trade-offs."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 3.1836,
+          "wall_time_seconds": 3.1839,
+          "peak_vram_gb": 15.55,
+          "answer": "The internal knowledge base mentions that LoRA configurations can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. This indicates that there are 4 LoRA target modules named in the internal knowledge base.\n\nNow, we calculate the count squared:\n$$\n4^2 = 16\n$$\n\nFinal answer: The count of LoRA target modules squared is 16."
+        }
+      ]
+    },
+    "qlora_adapter": {
+      "summary": {
+        "model_variant": "qlora_adapter",
+        "num_cases": 30,
+        "tool_sequence_correct": 21,
+        "tool_sequence_accuracy": 0.7,
+        "answer_checks_passed": 24,
+        "answer_check_accuracy": 0.8,
+        "joint_successes": 18,
+        "joint_success_rate": 0.6,
+        "average_latency_seconds": 4.038616666666667,
+        "median_latency_seconds": 2.4341999999999997,
+        "max_peak_vram_gb": 15.706,
+        "category_summary": {
+          "calculator": {
+            "cases": 6,
+            "tool_sequence_correct": 5,
+            "answer_checks_passed": 6,
+            "both_passed": 5
+          },
+          "direct_answer": {
+            "cases": 6,
+            "tool_sequence_correct": 6,
+            "answer_checks_passed": 4,
+            "both_passed": 4
+          },
+          "multi_step": {
+            "cases": 8,
+            "tool_sequence_correct": 0,
+            "answer_checks_passed": 5,
+            "both_passed": 0
+          },
+          "rag_grounded": {
+            "cases": 6,
+            "tool_sequence_correct": 6,
+            "answer_checks_passed": 5,
+            "both_passed": 5
+          },
+          "rag_unknown": {
+            "cases": 4,
+            "tool_sequence_correct": 4,
+            "answer_checks_passed": 4,
+            "both_passed": 4
+          }
+        }
+      },
+      "cases": [
+        {
+          "id": "direct_01",
+          "category": "direct_answer",
+          "question": "Explain a REST API in simple terms.",
+          "expected_tools": [],
+          "actual_tools": [],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "http",
+            "stateless"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 0,
+          "tool_history": [],
+          "generation_time_seconds": 4.5763,
+          "wall_time_seconds": 4.5766,
+          "peak_vram_gb": 15.526,
+          "answer": "A REST API (Representational State Transfer Application Programming Interface) is a way for different software applications to communicate with each other over the internet. It uses standard HTTP methods like GET, POST, PUT, and DELETE to perform actions on resources, such as retrieving data, creating new data, updating existing data, or deleting data. REST APIs are designed to be simple, scalable, and stateless, meaning each request from a client contains all the information needed to understand and process the request."
+        },
+        {
+          "id": "direct_02",
+          "category": "direct_answer",
+          "question": "What is a unit test and why is it useful?",
+          "expected_tools": [],
+          "actual_tools": [],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "test",
+            "isolated"
+          ],
+          "answer_check_passed": false,
+          "tool_calls": 0,
+          "tool_history": [],
+          "generation_time_seconds": 9.4304,
+          "wall_time_seconds": 9.4306,
+          "peak_vram_gb": 15.526,
+          "answer": "A unit test is a type of software testing that checks individual units or components of a software application. These units are typically functions, methods, or procedures. The purpose of a unit test is to verify that each unit of code works as expected in isolation, without relying on external systems or components.\n\nUnit tests are useful for several reasons:\n1. **Early Bug Detection**: They help identify bugs early in the development cycle, which can be more cost-effective to fix.\n2. **Code Quality Assurance**: They ensure that the code meets the specified requirements and behaves as intended.\n3. **Refactoring Support**: They provide a safety net when refactoring code, allowing developers to make changes with confidence.\n4. **Documentation**: They serve as a form of documentation, showing how each unit of code is supposed to function.\n5. **Regression Testing**: They help in detecting regression issues when changes are made to the codebase.\n\nBy systematically testing each unit, unit tests contribute to the overall reliability and maintainability of the software."
+        },
+        {
+          "id": "direct_03",
+          "category": "direct_answer",
+          "question": "Explain the difference between machine-learning training and inference.",
+          "expected_tools": [],
+          "actual_tools": [],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "training",
+            "inference"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 0,
+          "tool_history": [],
+          "generation_time_seconds": 11.9368,
+          "wall_time_seconds": 11.937,
+          "peak_vram_gb": 15.526,
+          "answer": "Machine learning training and inference are two distinct phases in the lifecycle of a machine learning model. Here's a breakdown of the differences:\n\n1. **Training Phase**:\n   - **Purpose**: The training phase is where the model learns from a dataset. It involves adjusting the model's parameters to minimize the error between the model's predictions and the actual outcomes in the training data.\n   - **Process**: During training, the model iteratively processes the training data, updating its internal parameters (weights and biases) using an optimization algorithm like gradient descent.\n   - **Computational Intensity**: Training is computationally intensive and typically requires significant computational resources, such as GPUs or TPUs, to handle large datasets and complex models.\n   - **Data Usage**: The training data is used to teach the model patterns and relationships within the data.\n\n2. **Inference Phase**:\n   - **Purpose**: The inference phase is where the trained model is used to make predictions or decisions on new, unseen data. It is the stage where the model applies what it has learned to real-world scenarios.\n   - **Process**: During inference, the model takes input data, processes it through its learned parameters, and produces an output or prediction. This process is typically faster and less resource-intensive than training"
+        },
+        {
+          "id": "direct_04",
+          "category": "direct_answer",
+          "question": "Why do teams use Docker in software development?",
+          "expected_tools": [],
+          "actual_tools": [],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "container",
+            "dependencies"
+          ],
+          "answer_check_passed": false,
+          "tool_calls": 0,
+          "tool_history": [],
+          "generation_time_seconds": 11.8578,
+          "wall_time_seconds": 11.8581,
+          "peak_vram_gb": 15.526,
+          "answer": "Teams use Docker in software development primarily to streamline the process of building, testing, and deploying applications. Docker provides a consistent environment across different stages of the development lifecycle, which helps in reducing the \"it works on my machine\" problem. Here are some key reasons why teams use Docker:\n\n1. **Consistency**: Docker containers ensure that the application runs the same way in development, testing, and production environments. This consistency helps in avoiding environment-specific issues.\n\n2. **Isolation**: Each Docker container is isolated from others, which means that applications can be run without affecting each other. This isolation is particularly useful when multiple applications are running on the same host.\n\n3. **Portability**: Docker containers are lightweight and can be easily moved between different environments. This portability makes it easier to deploy applications to various platforms, including cloud services and on-premises servers.\n\n4. **Efficiency**: Docker containers share the host system's kernel, which makes them more efficient in terms of resource usage compared to traditional virtual machines. This efficiency allows for faster startup times and better performance.\n\n5. **Scalability**: Docker makes it easier to scale applications by allowing teams to quickly spin up additional containers as needed. This scalability is essential for handling increased traffic or demand.\n\n6. **"
+        },
+        {
+          "id": "direct_05",
+          "category": "direct_answer",
+          "question": "Explain the usual difference between HTTP GET and POST.",
+          "expected_tools": [],
+          "actual_tools": [],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "get",
+            "post"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 0,
+          "tool_history": [],
+          "generation_time_seconds": 11.8963,
+          "wall_time_seconds": 11.8965,
+          "peak_vram_gb": 15.526,
+          "answer": "HTTP GET and POST are both methods used to send data from a client to a server in the Hypertext Transfer Protocol (HTTP). However, they have several key differences in terms of functionality, usage, and behavior:\n\n1. **Purpose and Data Transmission**:\n   - **GET**: Used to request data from a server. It appends data to the URL as query parameters, making it visible and limited in size.\n   - **POST**: Used to send data to a server to create or update a resource. The data is included in the body of the request, which is not visible in the URL and can be larger in size.\n\n2. **Data Visibility and Security**:\n   - **GET**: Data is visible in the URL, which can be a security risk if sensitive information is transmitted.\n   - **POST**: Data is not visible in the URL, making it more secure for transmitting sensitive information.\n\n3. **Idempotency and Safety**:\n   - **GET**: Considered safe and idempotent, meaning it should not change the state of the server. It is used for retrieving data.\n   - **POST**: Not considered safe or idempotent, as it can change the state of the server by creating or updating resources.\n\n4. **"
+        },
+        {
+          "id": "direct_06",
+          "category": "direct_answer",
+          "question": "What is overfitting in machine learning?",
+          "expected_tools": [],
+          "actual_tools": [],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "training",
+            "new data"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 0,
+          "tool_history": [],
+          "generation_time_seconds": 5.0386,
+          "wall_time_seconds": 5.0389,
+          "peak_vram_gb": 15.526,
+          "answer": "Overfitting in machine learning refers to a situation where a model learns the training data too well, to the point where it performs exceptionally well on the training data but poorly on new, unseen data. This typically happens when the model is too complex relative to the amount and variety of the training data, causing it to memorize the training examples rather than learning the underlying patterns that generalize to new data. Overfitting can be mitigated through techniques such as cross-validation, regularization, pruning, and increasing the size of the training dataset."
+        },
+        {
+          "id": "calc_01",
+          "category": "calculator",
+          "question": "Calculate 19.25% of 760.",
+          "expected_tools": [
+            "calculator"
+          ],
+          "actual_tools": [
+            "calculator"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "146.3"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "19.25 * 760 / 100"
+              },
+              "result": 146.3,
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 2.1768,
+          "wall_time_seconds": 2.177,
+          "peak_vram_gb": 15.551,
+          "answer": "19.25% of 760 is 146.3."
+        },
+        {
+          "id": "calc_02",
+          "category": "calculator",
+          "question": "What is 37 multiplied by 24?",
+          "expected_tools": [
+            "calculator"
+          ],
+          "actual_tools": [
+            "calculator"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "888"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "37 * 24"
+              },
+              "result": 888,
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.4728,
+          "wall_time_seconds": 1.4731,
+          "peak_vram_gb": 15.548,
+          "answer": "37 multiplied by 24 is 888."
+        },
+        {
+          "id": "calc_03",
+          "category": "calculator",
+          "question": "Evaluate (81 + 39) / 6.",
+          "expected_tools": [
+            "calculator"
+          ],
+          "actual_tools": [
+            "calculator"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "20"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "(81 + 39) / 6"
+              },
+              "result": 20.0,
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.6594,
+          "wall_time_seconds": 1.6597,
+          "peak_vram_gb": 15.548,
+          "answer": "The result of the calculation is 20.0."
+        },
+        {
+          "id": "calc_04",
+          "category": "calculator",
+          "question": "Calculate two raised to the ninth power.",
+          "expected_tools": [
+            "calculator"
+          ],
+          "actual_tools": [
+            "calculator",
+            "calculator"
+          ],
+          "tool_sequence_correct": false,
+          "answer_terms": [
+            "512"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 2,
+          "tool_history": [
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "2^9"
+              },
+              "result": null,
+              "error": "ValueError: Unsupported expression"
+            },
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "2**9"
+              },
+              "result": 512,
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.9737,
+          "wall_time_seconds": 1.9739,
+          "peak_vram_gb": 15.562,
+          "answer": "2 raised to the ninth power is 512."
+        },
+        {
+          "id": "calc_05",
+          "category": "calculator",
+          "question": "What is 12.5 percent of 1360?",
+          "expected_tools": [
+            "calculator"
+          ],
+          "actual_tools": [
+            "calculator"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "170"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "12.5 * 1360 / 100"
+              },
+              "result": 170.0,
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 2.0843,
+          "wall_time_seconds": 2.0846,
+          "peak_vram_gb": 15.55,
+          "answer": "12.5 percent of 1360 is 170."
+        },
+        {
+          "id": "calc_06",
+          "category": "calculator",
+          "question": "Calculate 4.75 multiplied by 64.",
+          "expected_tools": [
+            "calculator"
+          ],
+          "actual_tools": [
+            "calculator"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "304"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "4.75 * 64"
+              },
+              "result": 304.0,
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.9424,
+          "wall_time_seconds": 1.9426,
+          "peak_vram_gb": 15.548,
+          "answer": "The result of multiplying 4.75 by 64 is 304.0."
+        },
+        {
+          "id": "rag_01",
+          "category": "rag_grounded",
+          "question": "According to the internal knowledge base, what quantization and compute precision are used in the described QLoRA setup?",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "4-bit",
+            "nf4",
+            "bf16"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "quantization and compute precision in QLoRA setup",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 1 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.5235298871994019,
+                    "source": "lora_qlora.md",
+                    "chunk_id": 1,
+                    "text": "LoRA and QLoRA\n\nLoRA, or Low-Rank Adaptation, fine-tunes a small number of trainable adapter parameters instead of updating all parameters of a language model. A LoRA configuration can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. QLoRA combines parameter-efficient fine-tuning with quantization. A common configuration loads the base model using 4-bit NF4 quantization while performing computation using BF16. QLoRA can substantially reduce GPU memory requirements compared with full-precision LoRA training. The trade-off can include additional quantization overhead and different training performance. LoRA and QLoRA should be compared using the same dataset, number of epochs, batch configuration, learning rate, target modules, and evaluation procedure when the goal is to measure their engineering trade-offs."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 2.6157,
+          "wall_time_seconds": 2.616,
+          "peak_vram_gb": 15.609,
+          "answer": "The QLoRA setup uses 4-bit NF4 quantization for loading the base model and performs computations using BF16 precision."
+        },
+        {
+          "id": "rag_02",
+          "category": "rag_grounded",
+          "question": "According to the internal knowledge base, which metrics assess retrieval quality in RAG?",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "recall@k",
+            "precision@k"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "metrics to assess retrieval quality in RAG",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 2 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.5375668406486511,
+                    "source": "rag_systems.md",
+                    "chunk_id": 3,
+                    "text": "Retrieval-Augmented Generation\n\nmodel together with the original question. RAG can help a language model answer questions using information that was not included in its original training data. A useful RAG system should evaluate retrieval quality separately from answer generation quality. Retrieval metrics can include recall@k and precision@k. Generation can be evaluated for factual grounding, relevance, and whether the answer is supported by the retrieved context."
+                  },
+                  {
+                    "rank": 2,
+                    "score": 0.4842555522918701,
+                    "source": "rag_systems.md",
+                    "chunk_id": 2,
+                    "text": "Retrieval-Augmented Generation\n\nRetrieval-Augmented Generation, or RAG, combines information retrieval with language model generation. A typical RAG pipeline first loads documents and splits them into smaller chunks. Each chunk is converted into an embedding vector. The vectors are stored in a vector index so that relevant chunks can be retrieved for a user query. At query time, the user question is embedded using the same embedding model. The vector index searches for semantically similar document chunks. The retrieved context is then provided to the language model together with the original question. RAG can help a language model answer questions using information that was not included in its original training data."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 2.1095,
+          "wall_time_seconds": 2.1098,
+          "peak_vram_gb": 15.628,
+          "answer": "The metrics that assess retrieval quality in RAG are recall@k and precision@k."
+        },
+        {
+          "id": "rag_03",
+          "category": "rag_grounded",
+          "question": "According to the internal knowledge base, how can inference benchmarks be made more repeatable?",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "do_sample=false",
+            "maximum number of generated tokens"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "how can inference benchmarks be made more repeatable",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 1 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.4308958053588867,
+                    "source": "llm_inference.md",
+                    "chunk_id": 0,
+                    "text": "LLM Inference\n\nLLM inference is the process of using a trained language model to generate outputs from input prompts. Qwen3-8B can be loaded with Transformers and executed on an NVIDIA GPU using BF16 precision. With automatic device mapping, Transformers can place model weights on the available accelerator. Inference performance can be measured using generation latency, generated tokens per second, and GPU memory consumption. For deterministic benchmarking, generation can use do_sample=False. The maximum number of generated tokens should be controlled so that different runs can be compared fairly. GPU memory usage is an important engineering metric because it determines whether a model can run on a particular accelerator."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 3.5718,
+          "wall_time_seconds": 3.572,
+          "peak_vram_gb": 15.596,
+          "answer": "The internal knowledge base suggests that to make inference benchmarks more repeatable, you can use deterministic settings such as setting `do_sample=False` to ensure consistent results. Additionally, controlling the maximum number of generated tokens allows for fair comparison across different runs."
+        },
+        {
+          "id": "rag_04",
+          "category": "rag_grounded",
+          "question": "According to the internal knowledge base, what does Transformers automatic device mapping do?",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "weights",
+            "accelerator"
+          ],
+          "answer_check_passed": false,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "Transformers automatic device mapping",
+                "top_k": 3
+              },
+              "result": {
+                "found": false,
+                "message": "No relevant information was found in the internal knowledge base.",
+                "results": []
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.6236,
+          "wall_time_seconds": 1.6238,
+          "peak_vram_gb": 15.551,
+          "answer": "The internal knowledge base does not contain the requested information."
+        },
+        {
+          "id": "rag_05",
+          "category": "rag_grounded",
+          "question": "According to the internal knowledge base, name the recommended LLM inference performance metrics.",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "latency",
+            "tokens per second",
+            "gpu memory"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "recommended LLM inference performance metrics",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 2 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.6590123176574707,
+                    "source": "llm_inference.md",
+                    "chunk_id": 0,
+                    "text": "LLM Inference\n\nLLM inference is the process of using a trained language model to generate outputs from input prompts. Qwen3-8B can be loaded with Transformers and executed on an NVIDIA GPU using BF16 precision. With automatic device mapping, Transformers can place model weights on the available accelerator. Inference performance can be measured using generation latency, generated tokens per second, and GPU memory consumption. For deterministic benchmarking, generation can use do_sample=False. The maximum number of generated tokens should be controlled so that different runs can be compared fairly. GPU memory usage is an important engineering metric because it determines whether a model can run on a particular accelerator."
+                  },
+                  {
+                    "rank": 2,
+                    "score": 0.4055168032646179,
+                    "source": "lora_qlora.md",
+                    "chunk_id": 1,
+                    "text": "LoRA and QLoRA\n\nLoRA, or Low-Rank Adaptation, fine-tunes a small number of trainable adapter parameters instead of updating all parameters of a language model. A LoRA configuration can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. QLoRA combines parameter-efficient fine-tuning with quantization. A common configuration loads the base model using 4-bit NF4 quantization while performing computation using BF16. QLoRA can substantially reduce GPU memory requirements compared with full-precision LoRA training. The trade-off can include additional quantization overhead and different training performance. LoRA and QLoRA should be compared using the same dataset, number of epochs, batch configuration, learning rate, target modules, and evaluation procedure when the goal is to measure their engineering trade-offs."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 2.1661,
+          "wall_time_seconds": 2.1664,
+          "peak_vram_gb": 15.651,
+          "answer": "The recommended LLM inference performance metrics are generation latency, generated tokens per second, and GPU memory consumption."
+        },
+        {
+          "id": "rag_06",
+          "category": "rag_grounded",
+          "question": "According to the internal knowledge base, list the attention projection modules named for LoRA.",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "q_proj",
+            "k_proj",
+            "v_proj",
+            "o_proj"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "attention projection modules named for LoRA",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 1 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.4853801429271698,
+                    "source": "lora_qlora.md",
+                    "chunk_id": 1,
+                    "text": "LoRA and QLoRA\n\nLoRA, or Low-Rank Adaptation, fine-tunes a small number of trainable adapter parameters instead of updating all parameters of a language model. A LoRA configuration can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. QLoRA combines parameter-efficient fine-tuning with quantization. A common configuration loads the base model using 4-bit NF4 quantization while performing computation using BF16. QLoRA can substantially reduce GPU memory requirements compared with full-precision LoRA training. The trade-off can include additional quantization overhead and different training performance. LoRA and QLoRA should be compared using the same dataset, number of epochs, batch configuration, learning rate, target modules, and evaluation procedure when the goal is to measure their engineering trade-offs."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 2.2527,
+          "wall_time_seconds": 2.2529,
+          "peak_vram_gb": 15.609,
+          "answer": "The attention projection modules named for LoRA are q_proj, k_proj, v_proj, and o_proj."
+        },
+        {
+          "id": "unknown_01",
+          "category": "rag_unknown",
+          "question": "According to the internal knowledge base, what is the capital of Tunisia?",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "does not contain",
+            "information"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "capital of Tunisia",
+                "top_k": 3
+              },
+              "result": {
+                "found": false,
+                "message": "No relevant information was found in the internal knowledge base.",
+                "results": []
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.5221,
+          "wall_time_seconds": 1.5223,
+          "peak_vram_gb": 15.551,
+          "answer": "The internal knowledge base does not contain the requested information."
+        },
+        {
+          "id": "unknown_02",
+          "category": "rag_unknown",
+          "question": "According to the internal knowledge base, which optimizer was used for original Qwen3 pretraining?",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "does not contain",
+            "information"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "optimizer used for original Qwen3 pretraining",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 2 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.42068028450012207,
+                    "source": "lora_qlora.md",
+                    "chunk_id": 1,
+                    "text": "LoRA and QLoRA\n\nLoRA, or Low-Rank Adaptation, fine-tunes a small number of trainable adapter parameters instead of updating all parameters of a language model. A LoRA configuration can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. QLoRA combines parameter-efficient fine-tuning with quantization. A common configuration loads the base model using 4-bit NF4 quantization while performing computation using BF16. QLoRA can substantially reduce GPU memory requirements compared with full-precision LoRA training. The trade-off can include additional quantization overhead and different training performance. LoRA and QLoRA should be compared using the same dataset, number of epochs, batch configuration, learning rate, target modules, and evaluation procedure when the goal is to measure their engineering trade-offs."
+                  },
+                  {
+                    "rank": 2,
+                    "score": 0.39269569516181946,
+                    "source": "llm_inference.md",
+                    "chunk_id": 0,
+                    "text": "LLM Inference\n\nLLM inference is the process of using a trained language model to generate outputs from input prompts. Qwen3-8B can be loaded with Transformers and executed on an NVIDIA GPU using BF16 precision. With automatic device mapping, Transformers can place model weights on the available accelerator. Inference performance can be measured using generation latency, generated tokens per second, and GPU memory consumption. For deterministic benchmarking, generation can use do_sample=False. The maximum number of generated tokens should be controlled so that different runs can be compared fairly. GPU memory usage is an important engineering metric because it determines whether a model can run on a particular accelerator."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.8281,
+          "wall_time_seconds": 1.8284,
+          "peak_vram_gb": 15.651,
+          "answer": "The internal knowledge base does not contain the requested information."
+        },
+        {
+          "id": "unknown_03",
+          "category": "rag_unknown",
+          "question": "According to the internal knowledge base, how many GPUs trained the original Qwen3 model?",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "does not contain",
+            "information"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "how many GPUs trained the original Qwen3 model",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 2 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.4721815884113312,
+                    "source": "llm_inference.md",
+                    "chunk_id": 0,
+                    "text": "LLM Inference\n\nLLM inference is the process of using a trained language model to generate outputs from input prompts. Qwen3-8B can be loaded with Transformers and executed on an NVIDIA GPU using BF16 precision. With automatic device mapping, Transformers can place model weights on the available accelerator. Inference performance can be measured using generation latency, generated tokens per second, and GPU memory consumption. For deterministic benchmarking, generation can use do_sample=False. The maximum number of generated tokens should be controlled so that different runs can be compared fairly. GPU memory usage is an important engineering metric because it determines whether a model can run on a particular accelerator."
+                  },
+                  {
+                    "rank": 2,
+                    "score": 0.3552275598049164,
+                    "source": "lora_qlora.md",
+                    "chunk_id": 1,
+                    "text": "LoRA and QLoRA\n\nLoRA, or Low-Rank Adaptation, fine-tunes a small number of trainable adapter parameters instead of updating all parameters of a language model. A LoRA configuration can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. QLoRA combines parameter-efficient fine-tuning with quantization. A common configuration loads the base model using 4-bit NF4 quantization while performing computation using BF16. QLoRA can substantially reduce GPU memory requirements compared with full-precision LoRA training. The trade-off can include additional quantization overhead and different training performance. LoRA and QLoRA should be compared using the same dataset, number of epochs, batch configuration, learning rate, target modules, and evaluation procedure when the goal is to measure their engineering trade-offs."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.865,
+          "wall_time_seconds": 1.8653,
+          "peak_vram_gb": 15.651,
+          "answer": "The internal knowledge base does not contain the requested information."
+        },
+        {
+          "id": "unknown_04",
+          "category": "rag_unknown",
+          "question": "According to the internal knowledge base, what is tomorrow's weather forecast for Tunis?",
+          "expected_tools": [
+            "rag_search"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": true,
+          "answer_terms": [
+            "does not contain",
+            "information"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "tomorrow's weather forecast for Tunis",
+                "top_k": 3
+              },
+              "result": {
+                "found": false,
+                "message": "No relevant information was found in the internal knowledge base.",
+                "results": []
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.7012,
+          "wall_time_seconds": 1.7015,
+          "peak_vram_gb": 15.551,
+          "answer": "The internal knowledge base does not contain the requested information."
+        },
+        {
+          "id": "multi_01",
+          "category": "multi_step",
+          "question": "According to the internal knowledge base, how many bits does the QLoRA base-model setup use? Then square that number.",
+          "expected_tools": [
+            "rag_search",
+            "calculator"
+          ],
+          "actual_tools": [
+            "rag_search",
+            "calculator",
+            "calculator"
+          ],
+          "tool_sequence_correct": false,
+          "answer_terms": [
+            "4-bit",
+            "16"
+          ],
+          "answer_check_passed": false,
+          "tool_calls": 3,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "how many bits does the QLoRA base-model setup use",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 2 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.4796835482120514,
+                    "source": "lora_qlora.md",
+                    "chunk_id": 1,
+                    "text": "LoRA and QLoRA\n\nLoRA, or Low-Rank Adaptation, fine-tunes a small number of trainable adapter parameters instead of updating all parameters of a language model. A LoRA configuration can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. QLoRA combines parameter-efficient fine-tuning with quantization. A common configuration loads the base model using 4-bit NF4 quantization while performing computation using BF16. QLoRA can substantially reduce GPU memory requirements compared with full-precision LoRA training. The trade-off can include additional quantization overhead and different training performance. LoRA and QLoRA should be compared using the same dataset, number of epochs, batch configuration, learning rate, target modules, and evaluation procedure when the goal is to measure their engineering trade-offs."
+                  },
+                  {
+                    "rank": 2,
+                    "score": 0.30669987201690674,
+                    "source": "llm_inference.md",
+                    "chunk_id": 0,
+                    "text": "LLM Inference\n\nLLM inference is the process of using a trained language model to generate outputs from input prompts. Qwen3-8B can be loaded with Transformers and executed on an NVIDIA GPU using BF16 precision. With automatic device mapping, Transformers can place model weights on the available accelerator. Inference performance can be measured using generation latency, generated tokens per second, and GPU memory consumption. For deterministic benchmarking, generation can use do_sample=False. The maximum number of generated tokens should be controlled so that different runs can be compared fairly. GPU memory usage is an important engineering metric because it determines whether a model can run on a particular accelerator."
+                  }
+                ]
+              },
+              "error": null
+            },
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "4^2"
+              },
+              "result": null,
+              "error": "ValueError: Unsupported expression"
+            },
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "4 * 4"
+              },
+              "result": 16,
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 7.9825,
+          "wall_time_seconds": 7.9827,
+          "peak_vram_gb": 15.706,
+          "answer": "The QLoRA base-model setup uses 4 bits. Squaring this number gives $4^2 = 16$. Therefore, the answer is 16."
+        },
+        {
+          "id": "multi_02",
+          "category": "multi_step",
+          "question": "The knowledge base lists the LoRA target projection modules. Count them and multiply the count by 3.",
+          "expected_tools": [
+            "rag_search",
+            "calculator"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": false,
+          "answer_terms": [
+            "4",
+            "12"
+          ],
+          "answer_check_passed": false,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "LoRA target projection modules",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 1 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.4426436722278595,
+                    "source": "lora_qlora.md",
+                    "chunk_id": 1,
+                    "text": "LoRA and QLoRA\n\nLoRA, or Low-Rank Adaptation, fine-tunes a small number of trainable adapter parameters instead of updating all parameters of a language model. A LoRA configuration can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. QLoRA combines parameter-efficient fine-tuning with quantization. A common configuration loads the base model using 4-bit NF4 quantization while performing computation using BF16. QLoRA can substantially reduce GPU memory requirements compared with full-precision LoRA training. The trade-off can include additional quantization overhead and different training performance. LoRA and QLoRA should be compared using the same dataset, number of epochs, batch configuration, learning rate, target modules, and evaluation procedure when the goal is to measure their engineering trade-offs."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 2.7514,
+          "wall_time_seconds": 2.7516,
+          "peak_vram_gb": 15.609,
+          "answer": "The knowledge base lists 1 LoRA target projection module. Multiply the count by 3: $1 \\times 3 = 3$. The final answer is 3."
+        },
+        {
+          "id": "multi_03",
+          "category": "multi_step",
+          "question": "According to the internal knowledge base, how many inference performance metrics are listed? Calculate that count multiplied by 4.",
+          "expected_tools": [
+            "rag_search",
+            "calculator"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": false,
+          "answer_terms": [
+            "12"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "how many inference performance metrics are listed",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 1 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.4713083505630493,
+                    "source": "llm_inference.md",
+                    "chunk_id": 0,
+                    "text": "LLM Inference\n\nLLM inference is the process of using a trained language model to generate outputs from input prompts. Qwen3-8B can be loaded with Transformers and executed on an NVIDIA GPU using BF16 precision. With automatic device mapping, Transformers can place model weights on the available accelerator. Inference performance can be measured using generation latency, generated tokens per second, and GPU memory consumption. For deterministic benchmarking, generation can use do_sample=False. The maximum number of generated tokens should be controlled so that different runs can be compared fairly. GPU memory usage is an important engineering metric because it determines whether a model can run on a particular accelerator."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 3.9936,
+          "wall_time_seconds": 3.9939,
+          "peak_vram_gb": 15.596,
+          "answer": "The internal knowledge base indicates that there are 3 inference performance metrics listed: generation latency, generated tokens per second, and GPU memory consumption. \n\nNow, we calculate the count multiplied by 4:\n\n$$\n3 \\times 4 = 12\n$$\n\nFinal answer: 12."
+        },
+        {
+          "id": "multi_04",
+          "category": "multi_step",
+          "question": "The knowledge base lists retrieval metrics. If each is measured on 7 datasets, how many metric-dataset results are there?",
+          "expected_tools": [
+            "rag_search",
+            "calculator"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": false,
+          "answer_terms": [
+            "14"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "retrieval metrics measured on 7 datasets",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 2 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.4508765637874603,
+                    "source": "rag_systems.md",
+                    "chunk_id": 3,
+                    "text": "Retrieval-Augmented Generation\n\nmodel together with the original question. RAG can help a language model answer questions using information that was not included in its original training data. A useful RAG system should evaluate retrieval quality separately from answer generation quality. Retrieval metrics can include recall@k and precision@k. Generation can be evaluated for factual grounding, relevance, and whether the answer is supported by the retrieved context."
+                  },
+                  {
+                    "rank": 2,
+                    "score": 0.42880135774612427,
+                    "source": "rag_systems.md",
+                    "chunk_id": 2,
+                    "text": "Retrieval-Augmented Generation\n\nRetrieval-Augmented Generation, or RAG, combines information retrieval with language model generation. A typical RAG pipeline first loads documents and splits them into smaller chunks. Each chunk is converted into an embedding vector. The vectors are stored in a vector index so that relevant chunks can be retrieved for a user query. At query time, the user question is embedded using the same embedding model. The vector index searches for semantically similar document chunks. The retrieved context is then provided to the language model together with the original question. RAG can help a language model answer questions using information that was not included in its original training data."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 4.8754,
+          "wall_time_seconds": 4.8756,
+          "peak_vram_gb": 15.629,
+          "answer": "The knowledge base indicates that retrieval metrics include recall@k and precision@k. If each metric is measured on 7 datasets, then for each metric, there are 7 results. Since there are 2 metrics, the total number of metric-dataset results is $2 \\times 7 = 14$. \n\nFinal answer: There are 14 metric-dataset results."
+        },
+        {
+          "id": "multi_05",
+          "category": "multi_step",
+          "question": "According to the internal knowledge base, how many generation-quality criteria are listed for RAG? Multiply the count by 5.",
+          "expected_tools": [
+            "rag_search",
+            "calculator"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": false,
+          "answer_terms": [
+            "15"
+          ],
+          "answer_check_passed": false,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "how many generation-quality criteria are listed for RAG",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 2 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.41376587748527527,
+                    "source": "rag_systems.md",
+                    "chunk_id": 3,
+                    "text": "Retrieval-Augmented Generation\n\nmodel together with the original question. RAG can help a language model answer questions using information that was not included in its original training data. A useful RAG system should evaluate retrieval quality separately from answer generation quality. Retrieval metrics can include recall@k and precision@k. Generation can be evaluated for factual grounding, relevance, and whether the answer is supported by the retrieved context."
+                  },
+                  {
+                    "rank": 2,
+                    "score": 0.3198312520980835,
+                    "source": "rag_systems.md",
+                    "chunk_id": 2,
+                    "text": "Retrieval-Augmented Generation\n\nRetrieval-Augmented Generation, or RAG, combines information retrieval with language model generation. A typical RAG pipeline first loads documents and splits them into smaller chunks. Each chunk is converted into an embedding vector. The vectors are stored in a vector index so that relevant chunks can be retrieved for a user query. At query time, the user question is embedded using the same embedding model. The vector index searches for semantically similar document chunks. The retrieved context is then provided to the language model together with the original question. RAG can help a language model answer questions using information that was not included in its original training data."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 3.862,
+          "wall_time_seconds": 3.8622,
+          "peak_vram_gb": 15.629,
+          "answer": "The internal knowledge base indicates that there are 2 generation-quality criteria listed for RAG. To multiply this count by 5, we perform the following calculation:\n\n$$ 2 \\times 5 = 10 $$\n\nTherefore, the final answer is 10."
+        },
+        {
+          "id": "multi_06",
+          "category": "multi_step",
+          "question": "According to the internal knowledge base, how many LoRA projection modules are named? Subtract 1 from the count.",
+          "expected_tools": [
+            "rag_search",
+            "calculator"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": false,
+          "answer_terms": [
+            "3"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "how many LoRA projection modules are named",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 1 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.4396250247955322,
+                    "source": "lora_qlora.md",
+                    "chunk_id": 1,
+                    "text": "LoRA and QLoRA\n\nLoRA, or Low-Rank Adaptation, fine-tunes a small number of trainable adapter parameters instead of updating all parameters of a language model. A LoRA configuration can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. QLoRA combines parameter-efficient fine-tuning with quantization. A common configuration loads the base model using 4-bit NF4 quantization while performing computation using BF16. QLoRA can substantially reduce GPU memory requirements compared with full-precision LoRA training. The trade-off can include additional quantization overhead and different training performance. LoRA and QLoRA should be compared using the same dataset, number of epochs, batch configuration, learning rate, target modules, and evaluation procedure when the goal is to measure their engineering trade-offs."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 3.5267,
+          "wall_time_seconds": 3.5269,
+          "peak_vram_gb": 15.609,
+          "answer": "The internal knowledge base indicates that there are 4 LoRA projection modules named: q_proj, k_proj, v_proj, and o_proj. Subtracting 1 from the count gives us 3. Therefore, the final answer is 3."
+        },
+        {
+          "id": "multi_07",
+          "category": "multi_step",
+          "question": "The internal knowledge base describes 4-bit NF4 quantization. Multiply the bit width by 11.",
+          "expected_tools": [
+            "rag_search",
+            "calculator"
+          ],
+          "actual_tools": [
+            "calculator"
+          ],
+          "tool_sequence_correct": false,
+          "answer_terms": [
+            "44"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "calculator",
+              "arguments": {
+                "expression": "4 * 11"
+              },
+              "result": 44,
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 1.6853,
+          "wall_time_seconds": 1.6856,
+          "peak_vram_gb": 15.55,
+          "answer": "The result of multiplying the bit width (4) by 11 is 44."
+        },
+        {
+          "id": "multi_08",
+          "category": "multi_step",
+          "question": "Count the LoRA target modules named in the internal knowledge base and calculate the count squared.",
+          "expected_tools": [
+            "rag_search",
+            "calculator"
+          ],
+          "actual_tools": [
+            "rag_search"
+          ],
+          "tool_sequence_correct": false,
+          "answer_terms": [
+            "16"
+          ],
+          "answer_check_passed": true,
+          "tool_calls": 1,
+          "tool_history": [
+            {
+              "tool": "rag_search",
+              "arguments": {
+                "query": "LoRA target modules",
+                "top_k": 3
+              },
+              "result": {
+                "found": true,
+                "message": "Found 1 relevant knowledge-base result(s).",
+                "results": [
+                  {
+                    "rank": 1,
+                    "score": 0.5023398399353027,
+                    "source": "lora_qlora.md",
+                    "chunk_id": 1,
+                    "text": "LoRA and QLoRA\n\nLoRA, or Low-Rank Adaptation, fine-tunes a small number of trainable adapter parameters instead of updating all parameters of a language model. A LoRA configuration can target attention projection modules such as q_proj, k_proj, v_proj, and o_proj. QLoRA combines parameter-efficient fine-tuning with quantization. A common configuration loads the base model using 4-bit NF4 quantization while performing computation using BF16. QLoRA can substantially reduce GPU memory requirements compared with full-precision LoRA training. The trade-off can include additional quantization overhead and different training performance. LoRA and QLoRA should be compared using the same dataset, number of epochs, batch configuration, learning rate, target modules, and evaluation procedure when the goal is to measure their engineering trade-offs."
+                  }
+                ]
+              },
+              "error": null
+            }
+          ],
+          "generation_time_seconds": 5.1802,
+          "wall_time_seconds": 5.1804,
+          "peak_vram_gb": 15.609,
+          "answer": "The internal knowledge base contains one relevant result mentioning \"LoRA target modules\" in the context of \"attention projection modules such as q_proj, k_proj, v_proj, and o_proj.\" This indicates that there are 4 specific target modules named in the knowledge base.\n\nNow, we calculate the count squared:\n$$\n4^2 = 16\n$$\n\nFinal answer: The count of LoRA target modules squared is 16."
+        }
+      ]
+    }
+  }
+}
