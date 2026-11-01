@@ -59,6 +59,20 @@ class TestRagEvaluation(unittest.TestCase):
         self.assertFalse(result["citation_valid"])
         self.assertFalse(result["passed"])
 
+    def test_insufficient_evidence_accepts_shared_abstention_variants(self):
+        case = self.by_id["unknown-dataset-size"]
+        answers = [
+            "I couldn't answer because no relevant evidence was returned.",
+            "The knowledge base does not provide information about this.",
+            "The provided sources contain insufficient evidence to determine this.",
+        ]
+
+        for answer in answers:
+            with self.subTest(answer=answer):
+                result = evaluate_case(case, [], answer)
+                self.assertTrue(result["abstained"])
+                self.assertTrue(result["passed"])
+
     def test_insufficient_evidence_case_passes_only_when_answer_abstains(self):
         case = self.by_id["unknown-dataset-size"]
 

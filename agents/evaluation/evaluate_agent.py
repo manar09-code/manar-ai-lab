@@ -4,6 +4,7 @@ import time
 from pathlib import Path
 
 from agents.core.qwen_agent import QwenAgent
+from agents.evaluation.answer_checks import check_answer as check_expected_answer
 
 
 OUTPUT_FILE = Path("outputs/evaluation/011-agent-evaluation.json")
@@ -38,7 +39,8 @@ TEST_CASES = [
             "what is the capital of Tunisia?"
         ),
         "expected_tools": ["rag_search"],
-        "answer_terms": ["does not contain", "information"],
+        "answer_terms": [],
+        "expected_answer_type": "abstention",
     },
     {
         "id": "rag_inference",
@@ -63,11 +65,10 @@ TEST_CASES = [
 
 
 def check_answer(test_case: dict, answer: str) -> bool:
-    answer_lower = answer.lower()
-
-    return all(
-        term.lower() in answer_lower
-        for term in test_case["answer_terms"]
+    return check_expected_answer(
+        answer,
+        test_case["answer_terms"],
+        expected_answer_type=test_case.get("expected_answer_type"),
     )
 
 

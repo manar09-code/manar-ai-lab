@@ -16,7 +16,7 @@ from agents.evaluation.answer_checks import check_answer
 ROOT = Path(__file__).resolve().parents[2]
 CASES_FILE = ROOT / "agents" / "evaluation" / "agent_tool_use_eval_cases.json"
 DEFAULT_ADAPTER = ROOT / "outputs" / "qwen3-8b-agent-qlora"
-OUTPUT_FILE = ROOT / "outputs" / "evaluation" / "012-agent-qlora-comparison.json"
+OUTPUT_FILE = ROOT / "outputs" / "evaluation" / "016-agent-qlora-comparison-corrected.json"
 
 
 def parse_args() -> argparse.Namespace:
@@ -116,7 +116,11 @@ def run_variant(
         ]
         expected_tools = case["expected_tools"]
         sequence_ok = actual_tools == expected_tools
-        answer_ok = check_answer(result["answer"], case["answer_terms"])
+        answer_ok = check_answer(
+            result["answer"],
+            case["answer_terms"],
+            expected_answer_type=case.get("expected_answer_type"),
+        )
 
         record = {
             "id": case["id"],
@@ -126,6 +130,7 @@ def run_variant(
             "actual_tools": actual_tools,
             "tool_sequence_correct": sequence_ok,
             "answer_terms": case["answer_terms"],
+            "expected_answer_type": case.get("expected_answer_type"),
             "answer_check_passed": answer_ok,
             "tool_calls": result["tool_calls"],
             "tool_history": result.get("tool_history"),
@@ -209,7 +214,7 @@ def main() -> None:
         }
 
     output = {
-        "experiment": "012-agent-qlora-comparison",
+        "experiment": "016-agent-qlora-comparison-corrected",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "base_model": MODEL_NAME,
         "adapter_path": str(args.adapter),

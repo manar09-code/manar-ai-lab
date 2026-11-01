@@ -17,6 +17,21 @@ RAG_QUERY_EXPANSION = (
 )
 
 
+KEYWORD_FALLBACK_MIN_MATCHES = 3
+KEYWORD_FALLBACK_MIN_COVERAGE = 0.50
+KEYWORD_FALLBACK_MIN_COSINE_SCORE = 0.18
+
+_KEYWORD_TOKEN_PATTERN = re.compile(r"[a-z0-9]+(?:[-@][a-z0-9]+)*")
+_KEYWORD_STOPWORDS = frozenset("""
+a an the is are was were be been being do does did how what which
+who why when where according to from in on at of for by with and or
+that this it its into their them they then each if internal knowledge
+base many number count calculate calculation multiply multiplied
+squared square lists listed list describes describe used use using
+can could should would about
+""".split())
+
+
 def expand_rag_query(query: str) -> str | None:
     """Return a domain-specific fallback for RAG queries, otherwise None."""
     if not re.search(
@@ -98,6 +113,74 @@ class Retriever:
 
         return results
 
+    def _retrieve_keyword_fallback(
+        self,
+        query: str,
+        top_k: int,
+        similarity_threshold: float,
+    ) -> list[dict]:
+        """Rescue exact technical queries when semantic retrieval misses.
+
+        At least three distinct query terms must match, covering at least
+        half of the meaningful query. The supplied cosine threshold is
+        applied before lexical filtering. Original cosine scores are kept.
+        """
+        query_terms = {
+            term
+            for term in _KEYWORD_TOKEN_PATTERN.findall(query.casefold())
+            if term not in _KEYWORD_STOPWORDS
+        }
+
+        if len(query_terms) < KEYWORD_FALLBACK_MIN_MATCHES:
+            return []
+
+        raw_results = self._retrieve_once(
+            query,
+            top_k=max(1, self.index.ntotal),
+            similarity_threshold=similarity_threshold,
+        )
+
+        candidates = []
+
+        for result in raw_results:
+            document_terms = {
+                term
+                for term in _KEYWORD_TOKEN_PATTERN.findall(
+                    result.get("text", "").casefold()
+                )
+                if term not in _KEYWORD_STOPWORDS
+            }
+
+            matched_terms = query_terms & document_terms
+            coverage = len(matched_terms) / len(query_terms)
+
+            if (
+                len(matched_terms) >= KEYWORD_FALLBACK_MIN_MATCHES
+                and coverage >= KEYWORD_FALLBACK_MIN_COVERAGE
+            ):
+                candidate = result.copy()
+                candidate["retrieval_method"] = "keyword_fallback"
+                candidate["lexical_match_count"] = len(matched_terms)
+                candidate["lexical_coverage"] = round(coverage, 4)
+                candidate["lexical_matches"] = sorted(matched_terms)
+                candidates.append(candidate)
+
+        # Keep cosine similarity as the primary ranking signal among
+        # candidates that passed the lexical evidence gate.
+        candidates.sort(
+            key=lambda item: (
+                item["score"],
+                item["lexical_coverage"],
+                item["lexical_match_count"],
+            ),
+            reverse=True,
+        )
+
+        for rank, candidate in enumerate(candidates[:top_k], start=1):
+            candidate["rank"] = rank
+
+        return candidates[:top_k]
+
     def retrieve(
         self,
         query: str,
@@ -114,13 +197,33 @@ class Retriever:
         if results:
             return results
 
-        # Use expansion only as a fallback: do not change successful retrievals
-        # or relax the configured similarity threshold.
+        # Query expansion retains the configured semantic threshold.
         expanded_query = expand_rag_query(query)
-        if expanded_query is None:
-            return []
+        if expanded_query is not None:
+            expanded_results = self._retrieve_once(
+                expanded_query,
+                top_k,
+                similarity_threshold,
+            )
+            if expanded_results:
+                return expanded_results
 
-        return self._retrieve_once(expanded_query, top_k, similarity_threshold)
+        # The standard 0.30 semantic threshold may use the separate
+        # keyword fallback floor. Stricter custom thresholds are respected.
+        fallback_threshold = (
+            KEYWORD_FALLBACK_MIN_COSINE_SCORE
+            if similarity_threshold == DEFAULT_SIMILARITY_THRESHOLD
+            else max(
+                KEYWORD_FALLBACK_MIN_COSINE_SCORE,
+                similarity_threshold,
+            )
+        )
+
+        return self._retrieve_keyword_fallback(
+            query.strip(),
+            top_k,
+            fallback_threshold,
+        )
 
 
 def main() -> None:

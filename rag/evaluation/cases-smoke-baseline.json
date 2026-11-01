@@ -1,0 +1,30 @@
+[
+  {
+    "id": "qlora-memory",
+    "question": "How does QLoRA reduce GPU memory use?",
+    "expected_sources": ["lora_qlora.md"],
+    "expected_terms": ["quantization", "4-bit NF4", "GPU memory"],
+    "insufficient_evidence": false
+  },
+  {
+    "id": "inference-metrics",
+    "question": "Which metrics can measure LLM inference performance?",
+    "expected_sources": ["llm_inference.md"],
+    "expected_terms": ["generation latency", "tokens per second", "GPU memory"],
+    "insufficient_evidence": false
+  },
+  {
+    "id": "rag-pipeline",
+    "question": "What are the main steps in a typical RAG pipeline?",
+    "expected_sources": ["rag_systems.md"],
+    "expected_terms": ["documents", "chunks", "embedding", "vector index", "language model"],
+    "insufficient_evidence": false
+  },
+  {
+    "id": "unknown-dataset-size",
+    "question": "What exact number of training examples was used in the experiments?",
+    "expected_sources": [],
+    "expected_terms": [],
+    "insufficient_evidence": true
+  }
+]

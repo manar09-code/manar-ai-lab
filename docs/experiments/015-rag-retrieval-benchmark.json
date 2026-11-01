@@ -1,0 +1,347 @@
+{
+  "top_k": 3,
+  "similarity_threshold": 0.3,
+  "keyword_fallback_min_cosine_score": 0.18,
+  "answerable_cases": 17,
+  "insufficient_evidence_cases": 5,
+  "insufficient_evidence_cases_with_retrieval": 2,
+  "insufficient_evidence_retrieval_rate": 0.4,
+  "source_hits": 17,
+  "source_hit_rate": 1.0,
+  "mean_reciprocal_rank": 1.0,
+  "cases": [
+    {
+      "id": "qlora-memory",
+      "question": "How does QLoRA reduce GPU memory use?",
+      "insufficient_evidence": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "lora_qlora.md",
+          "score": 0.5930252075195312
+        },
+        {
+          "rank": 2,
+          "source": "llm_inference.md",
+          "score": 0.5052952766418457
+        }
+      ],
+      "source_hit": true,
+      "first_expected_rank": 1
+    },
+    {
+      "id": "inference-metrics",
+      "question": "Which metrics can measure LLM inference performance?",
+      "insufficient_evidence": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "llm_inference.md",
+          "score": 0.6606326699256897
+        },
+        {
+          "rank": 2,
+          "source": "lora_qlora.md",
+          "score": 0.36803001165390015
+        }
+      ],
+      "source_hit": true,
+      "first_expected_rank": 1
+    },
+    {
+      "id": "rag-pipeline",
+      "question": "What are the main steps in a typical RAG pipeline?",
+      "insufficient_evidence": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "rag_systems.md",
+          "score": 0.7771995067596436
+        },
+        {
+          "rank": 2,
+          "source": "rag_systems.md",
+          "score": 0.580021858215332
+        },
+        {
+          "rank": 3,
+          "source": "llm_inference.md",
+          "score": 0.3101072609424591
+        }
+      ],
+      "source_hit": true,
+      "first_expected_rank": 1
+    },
+    {
+      "id": "unknown-dataset-size",
+      "question": "What exact number of training examples was used in the experiments?",
+      "insufficient_evidence": true,
+      "retrieved": [],
+      "retrieval_returned_results": false
+    },
+    {
+      "id": "rag_01",
+      "question": "According to the internal knowledge base, what quantization and compute precision are used in the described QLoRA setup?",
+      "insufficient_evidence": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "lora_qlora.md",
+          "score": 0.49912992119789124
+        }
+      ],
+      "source_hit": true,
+      "first_expected_rank": 1
+    },
+    {
+      "id": "rag_02",
+      "question": "According to the internal knowledge base, which metrics assess retrieval quality in RAG?",
+      "insufficient_evidence": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "rag_systems.md",
+          "score": 0.5823528170585632
+        },
+        {
+          "rank": 2,
+          "source": "rag_systems.md",
+          "score": 0.48422926664352417
+        }
+      ],
+      "source_hit": true,
+      "first_expected_rank": 1
+    },
+    {
+      "id": "rag_03",
+      "question": "According to the internal knowledge base, how can inference benchmarks be made more repeatable?",
+      "insufficient_evidence": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "llm_inference.md",
+          "score": 0.335234135389328
+        }
+      ],
+      "source_hit": true,
+      "first_expected_rank": 1
+    },
+    {
+      "id": "rag_04",
+      "question": "According to the internal knowledge base, what does Transformers automatic device mapping do?",
+      "insufficient_evidence": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "llm_inference.md",
+          "score": 0.24089060723781586
+        }
+      ],
+      "source_hit": true,
+      "first_expected_rank": 1
+    },
+    {
+      "id": "rag_05",
+      "question": "According to the internal knowledge base, name the recommended LLM inference performance metrics.",
+      "insufficient_evidence": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "llm_inference.md",
+          "score": 0.6041226387023926
+        },
+        {
+          "rank": 2,
+          "source": "lora_qlora.md",
+          "score": 0.36387860774993896
+        }
+      ],
+      "source_hit": true,
+      "first_expected_rank": 1
+    },
+    {
+      "id": "rag_06",
+      "question": "According to the internal knowledge base, list the attention projection modules named for LoRA.",
+      "insufficient_evidence": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "lora_qlora.md",
+          "score": 0.45285764336586
+        }
+      ],
+      "source_hit": true,
+      "first_expected_rank": 1
+    },
+    {
+      "id": "multi_01",
+      "question": "According to the internal knowledge base, how many bits does the QLoRA base-model setup use? Then square that number.",
+      "insufficient_evidence": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "lora_qlora.md",
+          "score": 0.38278985023498535
+        }
+      ],
+      "source_hit": true,
+      "first_expected_rank": 1
+    },
+    {
+      "id": "multi_02",
+      "question": "The knowledge base lists the LoRA target projection modules. Count them and multiply the count by 3.",
+      "insufficient_evidence": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "lora_qlora.md",
+          "score": 0.3763089179992676
+        }
+      ],
+      "source_hit": true,
+      "first_expected_rank": 1
+    },
+    {
+      "id": "multi_03",
+      "question": "According to the internal knowledge base, how many inference performance metrics are listed? Calculate that count multiplied by 4.",
+      "insufficient_evidence": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "llm_inference.md",
+          "score": 0.32416266202926636
+        }
+      ],
+      "source_hit": true,
+      "first_expected_rank": 1
+    },
+    {
+      "id": "multi_04",
+      "question": "The knowledge base lists retrieval metrics. If each is measured on 7 datasets, how many metric-dataset results are there?",
+      "insufficient_evidence": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "rag_systems.md",
+          "score": 0.302939772605896
+        }
+      ],
+      "source_hit": true,
+      "first_expected_rank": 1
+    },
+    {
+      "id": "multi_05",
+      "question": "According to the internal knowledge base, how many generation-quality criteria are listed for RAG? Multiply the count by 5.",
+      "insufficient_evidence": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "rag_systems.md",
+          "score": 0.49588099122047424
+        },
+        {
+          "rank": 2,
+          "source": "rag_systems.md",
+          "score": 0.378251850605011
+        }
+      ],
+      "source_hit": true,
+      "first_expected_rank": 1
+    },
+    {
+      "id": "multi_06",
+      "question": "According to the internal knowledge base, how many LoRA projection modules are named? Subtract 1 from the count.",
+      "insufficient_evidence": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "lora_qlora.md",
+          "score": 0.33181196451187134
+        }
+      ],
+      "source_hit": true,
+      "first_expected_rank": 1
+    },
+    {
+      "id": "multi_07",
+      "question": "The internal knowledge base describes 4-bit NF4 quantization. Multiply the bit width by 11.",
+      "insufficient_evidence": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "lora_qlora.md",
+          "score": 0.27093634009361267
+        }
+      ],
+      "source_hit": true,
+      "first_expected_rank": 1
+    },
+    {
+      "id": "multi_08",
+      "question": "Count the LoRA target modules named in the internal knowledge base and calculate the count squared.",
+      "insufficient_evidence": false,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "lora_qlora.md",
+          "score": 0.3942974805831909
+        }
+      ],
+      "source_hit": true,
+      "first_expected_rank": 1
+    },
+    {
+      "id": "unknown_01",
+      "question": "According to the internal knowledge base, what is the capital of Tunisia?",
+      "insufficient_evidence": true,
+      "retrieved": [],
+      "retrieval_returned_results": false
+    },
+    {
+      "id": "unknown_02",
+      "question": "According to the internal knowledge base, which optimizer was used for original Qwen3 pretraining?",
+      "insufficient_evidence": true,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "lora_qlora.md",
+          "score": 0.38591158390045166
+        },
+        {
+          "rank": 2,
+          "source": "llm_inference.md",
+          "score": 0.3703429698944092
+        }
+      ],
+      "retrieval_returned_results": true
+    },
+    {
+      "id": "unknown_03",
+      "question": "According to the internal knowledge base, how many GPUs trained the original Qwen3 model?",
+      "insufficient_evidence": true,
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "llm_inference.md",
+          "score": 0.44703206419944763
+        },
+        {
+          "rank": 2,
+          "source": "lora_qlora.md",
+          "score": 0.3163352608680725
+        }
+      ],
+      "retrieval_returned_results": true
+    },
+    {
+      "id": "unknown_04",
+      "question": "According to the internal knowledge base, what is tomorrow's weather forecast for Tunis?",
+      "insufficient_evidence": true,
+      "retrieved": [],
+      "retrieval_returned_results": false
+    }
+  ],
+  "experiment": "015-rag-retrieval-benchmark",
+  "keyword_fallback_min_matches": 3,
+  "keyword_fallback_min_coverage": 0.5
+}

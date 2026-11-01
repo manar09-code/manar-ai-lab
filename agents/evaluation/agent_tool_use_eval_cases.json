@@ -208,10 +208,8 @@
     "expected_tools": [
       "rag_search"
     ],
-    "answer_terms": [
-      "does not contain",
-      "information"
-    ]
+    "answer_terms": [],
+    "expected_answer_type": "abstention"
   },
   {
     "id": "unknown_02",
@@ -220,10 +218,8 @@
     "expected_tools": [
       "rag_search"
     ],
-    "answer_terms": [
-      "does not contain",
-      "information"
-    ]
+    "answer_terms": [],
+    "expected_answer_type": "abstention"
   },
   {
     "id": "unknown_03",
@@ -232,10 +228,8 @@
     "expected_tools": [
       "rag_search"
     ],
-    "answer_terms": [
-      "does not contain",
-      "information"
-    ]
+    "answer_terms": [],
+    "expected_answer_type": "abstention"
   },
   {
     "id": "unknown_04",
@@ -244,10 +238,8 @@
     "expected_tools": [
       "rag_search"
     ],
-    "answer_terms": [
-      "does not contain",
-      "information"
-    ]
+    "answer_terms": [],
+    "expected_answer_type": "abstention"
   },
   {
     "id": "multi_01",

@@ -2,27 +2,201 @@
   {
     "id": "qlora-memory",
     "question": "How does QLoRA reduce GPU memory use?",
-    "expected_sources": ["lora_qlora.md"],
-    "expected_terms": ["quantization", "4-bit NF4", "GPU memory"],
+    "expected_sources": [
+      "lora_qlora.md"
+    ],
+    "expected_terms": [
+      "quantization",
+      "4-bit NF4",
+      "GPU memory"
+    ],
     "insufficient_evidence": false
   },
   {
     "id": "inference-metrics",
     "question": "Which metrics can measure LLM inference performance?",
-    "expected_sources": ["llm_inference.md"],
-    "expected_terms": ["generation latency", "tokens per second", "GPU memory"],
+    "expected_sources": [
+      "llm_inference.md"
+    ],
+    "expected_terms": [
+      "generation latency",
+      "tokens per second",
+      "GPU memory"
+    ],
     "insufficient_evidence": false
   },
   {
     "id": "rag-pipeline",
     "question": "What are the main steps in a typical RAG pipeline?",
-    "expected_sources": ["rag_systems.md"],
-    "expected_terms": ["documents", "chunks", "embedding", "vector index", "language model"],
+    "expected_sources": [
+      "rag_systems.md"
+    ],
+    "expected_terms": [
+      "documents",
+      "chunks",
+      "embedding",
+      "vector index",
+      "language model"
+    ],
     "insufficient_evidence": false
   },
   {
     "id": "unknown-dataset-size",
     "question": "What exact number of training examples was used in the experiments?",
+    "expected_sources": [],
+    "expected_terms": [],
+    "insufficient_evidence": true
+  },
+  {
+    "id": "rag_01",
+    "question": "According to the internal knowledge base, what quantization and compute precision are used in the described QLoRA setup?",
+    "expected_sources": [
+      "lora_qlora.md"
+    ],
+    "expected_terms": [],
+    "insufficient_evidence": false
+  },
+  {
+    "id": "rag_02",
+    "question": "According to the internal knowledge base, which metrics assess retrieval quality in RAG?",
+    "expected_sources": [
+      "rag_systems.md"
+    ],
+    "expected_terms": [],
+    "insufficient_evidence": false
+  },
+  {
+    "id": "rag_03",
+    "question": "According to the internal knowledge base, how can inference benchmarks be made more repeatable?",
+    "expected_sources": [
+      "llm_inference.md"
+    ],
+    "expected_terms": [],
+    "insufficient_evidence": false
+  },
+  {
+    "id": "rag_04",
+    "question": "According to the internal knowledge base, what does Transformers automatic device mapping do?",
+    "expected_sources": [
+      "llm_inference.md"
+    ],
+    "expected_terms": [],
+    "insufficient_evidence": false
+  },
+  {
+    "id": "rag_05",
+    "question": "According to the internal knowledge base, name the recommended LLM inference performance metrics.",
+    "expected_sources": [
+      "llm_inference.md"
+    ],
+    "expected_terms": [],
+    "insufficient_evidence": false
+  },
+  {
+    "id": "rag_06",
+    "question": "According to the internal knowledge base, list the attention projection modules named for LoRA.",
+    "expected_sources": [
+      "lora_qlora.md"
+    ],
+    "expected_terms": [],
+    "insufficient_evidence": false
+  },
+  {
+    "id": "multi_01",
+    "question": "According to the internal knowledge base, how many bits does the QLoRA base-model setup use? Then square that number.",
+    "expected_sources": [
+      "lora_qlora.md"
+    ],
+    "expected_terms": [],
+    "insufficient_evidence": false
+  },
+  {
+    "id": "multi_02",
+    "question": "The knowledge base lists the LoRA target projection modules. Count them and multiply the count by 3.",
+    "expected_sources": [
+      "lora_qlora.md"
+    ],
+    "expected_terms": [],
+    "insufficient_evidence": false
+  },
+  {
+    "id": "multi_03",
+    "question": "According to the internal knowledge base, how many inference performance metrics are listed? Calculate that count multiplied by 4.",
+    "expected_sources": [
+      "llm_inference.md"
+    ],
+    "expected_terms": [],
+    "insufficient_evidence": false
+  },
+  {
+    "id": "multi_04",
+    "question": "The knowledge base lists retrieval metrics. If each is measured on 7 datasets, how many metric-dataset results are there?",
+    "expected_sources": [
+      "rag_systems.md"
+    ],
+    "expected_terms": [],
+    "insufficient_evidence": false
+  },
+  {
+    "id": "multi_05",
+    "question": "According to the internal knowledge base, how many generation-quality criteria are listed for RAG? Multiply the count by 5.",
+    "expected_sources": [
+      "rag_systems.md"
+    ],
+    "expected_terms": [],
+    "insufficient_evidence": false
+  },
+  {
+    "id": "multi_06",
+    "question": "According to the internal knowledge base, how many LoRA projection modules are named? Subtract 1 from the count.",
+    "expected_sources": [
+      "lora_qlora.md"
+    ],
+    "expected_terms": [],
+    "insufficient_evidence": false
+  },
+  {
+    "id": "multi_07",
+    "question": "The internal knowledge base describes 4-bit NF4 quantization. Multiply the bit width by 11.",
+    "expected_sources": [
+      "lora_qlora.md"
+    ],
+    "expected_terms": [],
+    "insufficient_evidence": false
+  },
+  {
+    "id": "multi_08",
+    "question": "Count the LoRA target modules named in the internal knowledge base and calculate the count squared.",
+    "expected_sources": [
+      "lora_qlora.md"
+    ],
+    "expected_terms": [],
+    "insufficient_evidence": false
+  },
+  {
+    "id": "unknown_01",
+    "question": "According to the internal knowledge base, what is the capital of Tunisia?",
+    "expected_sources": [],
+    "expected_terms": [],
+    "insufficient_evidence": true
+  },
+  {
+    "id": "unknown_02",
+    "question": "According to the internal knowledge base, which optimizer was used for original Qwen3 pretraining?",
+    "expected_sources": [],
+    "expected_terms": [],
+    "insufficient_evidence": true
+  },
+  {
+    "id": "unknown_03",
+    "question": "According to the internal knowledge base, how many GPUs trained the original Qwen3 model?",
+    "expected_sources": [],
+    "expected_terms": [],
+    "insufficient_evidence": true
+  },
+  {
+    "id": "unknown_04",
+    "question": "According to the internal knowledge base, what is tomorrow's weather forecast for Tunis?",
     "expected_sources": [],
     "expected_terms": [],
     "insufficient_evidence": true

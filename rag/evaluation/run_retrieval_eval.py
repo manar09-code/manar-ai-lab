@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from rag.retrieval import retriever as retriever_module
 from rag.retrieval.retriever import Retriever
 
 
@@ -57,6 +58,8 @@ def run_benchmark(
 
     details = []
     answerable = []
+    insufficient_evidence_cases = 0
+    insufficient_evidence_cases_with_retrieval = 0
 
     for case in cases:
         retrieved = retriever.retrieve(
@@ -81,6 +84,12 @@ def run_benchmark(
             ],
         }
 
+        if insufficient:
+            insufficient_evidence_cases += 1
+            returned_results = bool(retrieved)
+            insufficient_evidence_cases_with_retrieval += int(returned_results)
+            detail["retrieval_returned_results"] = returned_results
+
         if not insufficient:
             result = evaluate_retrieval_case(case, retrieved)
             detail.update(result)
@@ -96,10 +105,26 @@ def run_benchmark(
         for result in answerable
     ]
 
+    insufficient_evidence_retrieval_rate = (
+        insufficient_evidence_cases_with_retrieval / insufficient_evidence_cases
+        if insufficient_evidence_cases
+        else 0.0
+    )
+
     return {
         "top_k": top_k,
         "similarity_threshold": similarity_threshold,
+        "keyword_fallback_min_cosine_score": (
+            retriever_module.KEYWORD_FALLBACK_MIN_COSINE_SCORE
+        ),
         "answerable_cases": len(answerable),
+        "insufficient_evidence_cases": insufficient_evidence_cases,
+        "insufficient_evidence_cases_with_retrieval": (
+            insufficient_evidence_cases_with_retrieval
+        ),
+        "insufficient_evidence_retrieval_rate": (
+            insufficient_evidence_retrieval_rate
+        ),
         "source_hits": hits,
         "source_hit_rate": hits / len(answerable) if answerable else 0.0,
         "mean_reciprocal_rank": (
@@ -129,7 +154,7 @@ def main() -> None:
         "--similarity-threshold",
         type=float,
         default=0.30,
-        help="Minimum retrieval similarity score (-1.0 to 1.0)",
+        help="Semantic similarity threshold (-1.0 to 1.0)",
     )
     args = parser.parse_args()
 
@@ -146,13 +171,23 @@ def main() -> None:
 
     print("RAG retrieval benchmark")
     print(f"Top-k: {report['top_k']}")
-    print(f"Similarity threshold: {report['similarity_threshold']:.2f}")
+    print(f"Semantic similarity threshold: {report['similarity_threshold']:.2f}")
+    print(
+        "Keyword fallback cosine floor: "
+        f"{report['keyword_fallback_min_cosine_score']:.2f}"
+    )
     print(
         f"Expected-source hits: {report['source_hits']}/"
         f"{report['answerable_cases']} "
         f"({report['source_hit_rate']:.1%})"
     )
     print(f"Mean reciprocal rank: {report['mean_reciprocal_rank']:.3f}")
+    print(
+        "Insufficient-evidence queries returning results: "
+        f"{report['insufficient_evidence_cases_with_retrieval']}/"
+        f"{report['insufficient_evidence_cases']} "
+        f"({report['insufficient_evidence_retrieval_rate']:.1%})"
+    )
     print("\nPer-case results:")
 
     for case in report["cases"]:

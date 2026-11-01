@@ -79,10 +79,48 @@ class TestRetrievalBenchmark(unittest.TestCase):
         self.assertEqual(len(report["cases"]), 4)
         self.assertNotIn("source_hit", report["cases"][3])
         self.assertIn("retrieved", report["cases"][3])
+        self.assertTrue(report["cases"][3]["retrieval_returned_results"])
+        self.assertEqual(report["insufficient_evidence_cases"], 1)
+        self.assertEqual(report["insufficient_evidence_cases_with_retrieval"], 1)
+        self.assertEqual(report["insufficient_evidence_retrieval_rate"], 1.0)
         self.assertEqual(len(retriever.calls), 4)
         self.assertTrue(all(call[2] == 0.30 for call in retriever.calls))
         self.assertTrue(all(call[1] == 2 for call in retriever.calls))
         self.assertEqual(report["similarity_threshold"], 0.30)
+        self.assertEqual(report["keyword_fallback_min_cosine_score"], 0.18)
+
+    def test_benchmark_reports_insufficient_evidence_retrieval_rate(self):
+        cases = [
+            {
+                "id": "unknown-with-result",
+                "question": "unknown question one",
+                "expected_sources": [],
+                "insufficient_evidence": True,
+            },
+            {
+                "id": "unknown-without-result",
+                "question": "unknown question two",
+                "expected_sources": [],
+                "insufficient_evidence": True,
+            },
+        ]
+        retriever = FakeRetriever({
+            "unknown question one": [
+                {"rank": 1, "source": "generic.md", "score": 0.4}
+            ],
+            "unknown question two": [],
+        })
+
+        report = run_benchmark(cases, retriever)
+
+        self.assertEqual(report["answerable_cases"], 0)
+        self.assertEqual(report["insufficient_evidence_cases"], 2)
+        self.assertEqual(
+            report["insufficient_evidence_cases_with_retrieval"], 1
+        )
+        self.assertEqual(report["insufficient_evidence_retrieval_rate"], 0.5)
+        self.assertTrue(report["cases"][0]["retrieval_returned_results"])
+        self.assertFalse(report["cases"][1]["retrieval_returned_results"])
 
     def test_custom_similarity_threshold_is_reported(self):
         report = run_benchmark(
@@ -92,6 +130,7 @@ class TestRetrievalBenchmark(unittest.TestCase):
         )
 
         self.assertEqual(report["similarity_threshold"], 0.25)
+        self.assertEqual(report["keyword_fallback_min_cosine_score"], 0.18)
 
     def test_invalid_similarity_threshold_is_rejected(self):
         for value in (-1.1, 1.1, True, "0.25"):

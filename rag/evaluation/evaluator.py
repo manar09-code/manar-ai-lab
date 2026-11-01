@@ -6,16 +6,7 @@ These checks are diagnostic proxies, not a semantic proof that an answer is true
 import re
 from typing import Any
 
-from agents.evaluation.answer_checks import check_answer
-
-
-_ABSTENTION_PATTERN = re.compile(
-    r"\b(insufficient evidence|not enough (?:information|evidence)|"
-    r"cannot determine|can't determine|unable to determine|"
-    r"does not contain enough|don't have enough information|"
-    r"do not have enough information|not available in the (?:provided )?sources)\b",
-    re.IGNORECASE,
-)
+from agents.evaluation.answer_checks import check_answer, is_abstention
 
 
 def evaluate_case(
@@ -33,9 +24,7 @@ def evaluate_case(
     }
 
     if insufficient:
-        abstained = isinstance(answer, str) and bool(
-            _ABSTENTION_PATTERN.search(answer)
-        )
+        abstained = is_abstention(answer)
         return {
             "retrieval_source_hit": None,
             "answer_terms_match": None,

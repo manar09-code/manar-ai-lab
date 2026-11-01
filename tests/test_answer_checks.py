@@ -1,6 +1,10 @@
 import unittest
 
-from agents.evaluation.answer_checks import check_answer, normalize_answer
+from agents.evaluation.answer_checks import (
+    check_answer,
+    is_abstention,
+    normalize_answer,
+)
 
 
 class TestAnswerChecks(unittest.TestCase):
@@ -22,6 +26,46 @@ class TestAnswerChecks(unittest.TestCase):
     def test_numeric_term_matches_standalone_number(self):
         self.assertTrue(check_answer("The answer is 4.", ["4"]))
 
+    def test_integer_term_matches_equivalent_decimal(self):
+        self.assertTrue(check_answer("The result is 20.0.", ["20"]))
+        self.assertTrue(check_answer("The result is 304.0.", ["304"]))
+
+    def test_positive_number_does_not_match_negative_value(self):
+        self.assertFalse(check_answer("The result is -3.", ["3"]))
+
+    def test_negative_number_matches_negative_value(self):
+        self.assertTrue(check_answer("The result is -3.", ["-3"]))
+
+    def test_negative_expected_value_does_not_match_positive_value(self):
+        self.assertFalse(check_answer("The result is 3.", ["-3"]))
+
+    def test_thousands_separator_matches_unformatted_value(self):
+        self.assertTrue(check_answer("The result is 1,000.", ["1000"]))
+        self.assertTrue(check_answer("The result is 1000.", ["1,000"]))
+
+    def test_number_does_not_match_part_of_thousands_value(self):
+        self.assertFalse(check_answer("The result is 1,000.", ["1"]))
+
+    def test_integer_term_does_not_match_fractional_value(self):
+        self.assertFalse(check_answer("The result is 20.5.", ["20"]))
+        self.assertFalse(check_answer("The result is 4.5.", ["4"]))
+
+    def test_numeric_term_does_not_match_numeric_prefix(self):
+        self.assertFalse(check_answer("The result is 14.0.", ["4"]))
+        self.assertFalse(check_answer("The result is 304.", ["30"]))
+
+    def test_isolated_accepts_isolation(self):
+        self.assertTrue(check_answer(
+            "Each unit is tested in isolation.",
+            ["isolated"],
+        ))
+
+    def test_container_accepts_plural(self):
+        self.assertTrue(check_answer(
+            "Docker packages applications into containers.",
+            ["container"],
+        ))
+
     def test_all_expected_terms_are_required(self):
         self.assertFalse(check_answer("The answer is 16.", ["4-bit", "16"]))
 
@@ -40,9 +84,39 @@ class TestAnswerChecks(unittest.TestCase):
     def test_empty_expected_list_passes_for_string_answer(self):
         self.assertTrue(check_answer("Any answer", []))
 
+    def test_abstention_accepts_no_relevant_evidence(self):
+        answer = (
+            "I couldn't answer this from the internal knowledge base "
+            "because no relevant evidence was returned."
+        )
+        self.assertTrue(is_abstention(answer))
+        self.assertTrue(check_answer(answer, [], "abstention"))
+
+    def test_abstention_accepts_equivalent_information_wording(self):
+        self.assertTrue(is_abstention(
+            "The knowledge base does not provide information about this."
+        ))
+        self.assertTrue(is_abstention(
+            "The knowledge base does not contain information about this."
+        ))
+
+    def test_abstention_does_not_accept_a_normal_answer(self):
+        self.assertFalse(is_abstention(
+            "The capital of Tunisia is Tunis."
+        ))
+        self.assertFalse(check_answer(
+            "The capital of Tunisia is Tunis.", [], "abstention"
+        ))
+
+    def test_unknown_answer_type_is_rejected(self):
+        with self.assertRaises(ValueError):
+            check_answer("I don't know.", [], "maybe")
+
     def test_normalize_answer(self):
-        self.assertEqual(normalize_answer("Uses 4 bits; Result: 16!"),
-                         "uses 4 bit result 16")
+        self.assertEqual(
+            normalize_answer("Uses 4 bits; Result: 16!"),
+            "uses 4 bit result 16",
+        )
 
 
 if __name__ == "__main__":

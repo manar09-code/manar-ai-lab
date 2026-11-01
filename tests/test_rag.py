@@ -24,6 +24,80 @@ class TestRAGRetrieval(unittest.TestCase):
 
         self.assertEqual(results, [])
 
+    def test_keyword_fallback_recovers_device_mapping_query(self):
+        results = self.retriever.retrieve(
+            "Transformers automatic device mapping"
+        )
+
+        self.assertTrue(results)
+        self.assertEqual(results[0]["source"], "llm_inference.md")
+        self.assertEqual(results[0]["retrieval_method"], "keyword_fallback")
+        self.assertGreaterEqual(results[0]["lexical_match_count"], 3)
+        self.assertGreaterEqual(results[0]["lexical_coverage"], 0.50)
+        self.assertLess(results[0]["score"], 0.30)
+
+    def test_keyword_fallback_recovers_nf4_quantization_query(self):
+        results = self.retriever.retrieve(
+            "The internal knowledge base describes 4-bit NF4 quantization. "
+            "Multiply the bit width by 11."
+        )
+
+        self.assertTrue(results)
+        self.assertEqual(results[0]["source"], "lora_qlora.md")
+        self.assertEqual(results[0]["retrieval_method"], "keyword_fallback")
+        self.assertGreaterEqual(results[0]["lexical_match_count"], 3)
+        self.assertGreaterEqual(results[0]["lexical_coverage"], 0.50)
+
+    def test_keyword_fallback_threshold_policy(self):
+        scenarios = [
+            ({}, [0.30, 0.18]),
+            ({"similarity_threshold": 0.30}, [0.30, 0.18]),
+            ({"similarity_threshold": 0.25}, [0.25, 0.25]),
+            ({"similarity_threshold": 0.90}, [0.90, 0.90]),
+        ]
+
+        for kwargs, expected_thresholds in scenarios:
+            observed_thresholds = []
+
+            def fake_retrieve_once(query, top_k, similarity_threshold):
+                observed_thresholds.append(similarity_threshold)
+                return []
+
+            with self.subTest(kwargs=kwargs):
+                with patch.object(
+                    self.retriever,
+                    "_retrieve_once",
+                    side_effect=fake_retrieve_once,
+                ):
+                    results = self.retriever.retrieve(
+                        "Transformers automatic device mapping",
+                        **kwargs,
+                    )
+
+                self.assertEqual(results, [])
+                self.assertEqual(observed_thresholds, expected_thresholds)
+
+    def test_keyword_fallback_respects_custom_threshold_on_low_score_match(self):
+        query = (
+            "According to the internal knowledge base, "
+            "what does Transformers automatic device mapping do?"
+        )
+
+        for threshold in (0.25, 0.90):
+            with self.subTest(threshold=threshold):
+                results = self.retriever.retrieve(
+                    query,
+                    similarity_threshold=threshold,
+                )
+                self.assertEqual(results, [])
+
+    def test_keyword_fallback_rejects_unsupported_dataset_size_query(self):
+        results = self.retriever.retrieve(
+            "What exact number of training examples was used in the experiments?"
+        )
+
+        self.assertEqual(results, [])
+
     def test_rag_pipeline_query_recovers_with_expansion(self):
         results = self.retriever.retrieve(
             "What are the main steps in a typical RAG pipeline?"
