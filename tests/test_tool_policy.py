@@ -35,6 +35,27 @@ class TestCalculatorPolicy(unittest.TestCase):
         self.assertTrue(question_requires_calculator("Calculate 4**2."))
 
 
+    def test_software_addition_requests_do_not_require_calculator(self):
+        questions = [
+            "Add a login button to the settings page.",
+            "Add a new API endpoint.",
+            "We added two new modules to the project.",
+        ]
+
+        for question in questions:
+            with self.subTest(question=question):
+                self.assertFalse(question_requires_calculator(question))
+
+    def test_explicit_addition_requests_require_calculator(self):
+        questions = [
+            "Add 5 and 8.",
+            "Add 5 to 8.",
+        ]
+
+        for question in questions:
+            with self.subTest(question=question):
+                self.assertTrue(question_requires_calculator(question))
+
     def test_math_terms_without_calculation_do_not_require_calculator(self):
         questions = [
             "What does the product manager do?",

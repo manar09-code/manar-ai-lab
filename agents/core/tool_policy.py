@@ -3,7 +3,9 @@ import re
 
 EXPLICIT_CALCULATION = re.compile(
     r"\b(?:calculat\w*|comput\w*|multiply|multiplied|multiplying|"
-    r"divide|divided|dividing|subtract\w*|add|added|sum)\b|"
+    r"divide|divided|dividing|subtract\w*|sum)\b|"
+    r"\badd(?:ed)?\s+[-+]?\d+(?:\.\d+)?\s+(?:and|to)\s+"
+    r"[-+]?\d+(?:\.\d+)?\b|"
     r"\bsquare(?:d)?\s+(?:that|the)\s+(?:number|value)\b|"
     r"\bsquare\s+(?:it|this\s+(?:number|value))\b|"
     r"\bsquare(?:d)?\s+of\s+[-+]?\d+(?:\.\d+)?\b|"
