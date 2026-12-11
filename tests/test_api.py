@@ -334,6 +334,82 @@ class TestWarmup(unittest.TestCase):
         self.assertEqual(readiness.status_code, 503)
         self.assertEqual(readiness.json()["agent_state"], "failed")
 
+    def test_failed_warmup_can_be_retried(self):
+        with patch(
+            "api.main.QwenAgent",
+            side_effect=[
+                RuntimeError("temporary model loading failure"),
+                object(),
+            ],
+        ) as factory:
+            first = self.client.post(
+                "/warmup",
+                headers={"X-API-Key": "test-secret-key"},
+            )
+            second = self.client.post(
+                "/warmup",
+                headers={"X-API-Key": "test-secret-key"},
+            )
+
+        self.assertEqual(first.status_code, 503)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(api_main._agent_state, "ready")
+        self.assertEqual(self.client.get("/ready").status_code, 200)
+        self.assertEqual(factory.call_count, 2)
+
+    def test_concurrent_warmup_requests_initialize_agent_once(self):
+        workers = 6
+        barrier = threading.Barrier(workers)
+        initialization_started = threading.Event()
+        allow_initialization = threading.Event()
+        count_lock = threading.Lock()
+        initialization_count = 0
+
+        def create_agent():
+            nonlocal initialization_count
+            with count_lock:
+                initialization_count += 1
+
+            initialization_started.set()
+            if not allow_initialization.wait(timeout=5):
+                raise TimeoutError("Warm-up test initialization timed out")
+
+            return object()
+
+        def send_warmup():
+            barrier.wait(timeout=5)
+            with TestClient(app) as client:
+                response = client.post(
+                    "/warmup",
+                    headers={"X-API-Key": "test-secret-key"},
+                )
+                return response.status_code
+
+        try:
+            with patch("api.main.QwenAgent", side_effect=create_agent) as factory:
+                with ThreadPoolExecutor(max_workers=workers) as executor:
+                    futures = [
+                        executor.submit(send_warmup)
+                        for _ in range(workers)
+                    ]
+
+                    self.assertTrue(initialization_started.wait(timeout=5))
+                    time.sleep(0.05)
+                    allow_initialization.set()
+
+                    statuses = [
+                        future.result(timeout=10)
+                        for future in futures
+                    ]
+
+            self.assertEqual(statuses, [200] * workers)
+            self.assertEqual(initialization_count, 1)
+            factory.assert_called_once()
+            self.assertEqual(self.client.get("/ready").status_code, 200)
+        finally:
+            allow_initialization.set()
+
+
     def test_warmup_rejects_missing_api_key(self):
         with patch("api.main.get_agent") as get_agent:
             response = self.client.post("/warmup")

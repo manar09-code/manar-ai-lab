@@ -36,11 +36,12 @@ Application startup remains lazy by default.
 
 ## Validation
 
-Five new tests cover successful warm-up, repeated calls, initialization failure,
-missing API keys, and missing API-key configuration.
+Seven tests cover successful warm-up, repeated calls, initialization failure,
+retry after failure, concurrent warm-up requests, missing API keys, and missing
+API-key configuration.
 
-- API tests: 18 passed.
-- Full test suite: 155 passed.
+- API tests: 20 passed.
+- Full test suite: 157 passed.
 - Tests use mocked agent construction and require no Qwen inference or GPU.
 
 ## Limitations
