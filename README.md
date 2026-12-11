@@ -160,6 +160,7 @@ Read the full reports:
 - [Experiment 018: API strict request validation](docs/experiments/018-api-strict-request-validation.md)
 - [Experiment 019: API lifecycle and concurrency safety](docs/experiments/019-api-lifecycle-concurrency.md)
 - [Experiment 020: API health and readiness management](docs/experiments/020-api-health-readiness.md)
+- [Experiment 021: Explicit API model warm-up](docs/experiments/021-api-model-warmup.md)
 
 ## Limitations and next steps
 

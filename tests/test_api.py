@@ -257,6 +257,107 @@ class TestAgentInitialization(unittest.TestCase):
             api_main._agent = previous_agent
             api_main._agent_state = previous_state
 
+class TestWarmup(unittest.TestCase):
+    def setUp(self):
+        self.original_key = os.environ.get("MANAR_API_KEY")
+        os.environ["MANAR_API_KEY"] = "test-secret-key"
+
+        self.previous_agent = api_main._agent
+        self.previous_state = api_main._agent_state
+
+        api_main._agent = None
+        api_main._agent_state = "not_initialized"
+        self.client = TestClient(app)
+
+    def tearDown(self):
+        if self.original_key is None:
+            os.environ.pop("MANAR_API_KEY", None)
+        else:
+            os.environ["MANAR_API_KEY"] = self.original_key
+
+        api_main._agent = self.previous_agent
+        api_main._agent_state = self.previous_state
+
+    def test_warmup_initializes_agent_and_marks_ready(self):
+        with patch("api.main.QwenAgent", return_value=object()) as factory:
+            response = self.client.post(
+                "/warmup",
+                headers={"X-API-Key": "test-secret-key"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {
+                "status": "ready",
+                "service": "manar-ai-lab",
+                "agent_state": "ready",
+            },
+        )
+        factory.assert_called_once()
+
+        readiness = self.client.get("/ready")
+        self.assertEqual(readiness.status_code, 200)
+
+    def test_repeated_warmup_reuses_initialized_agent(self):
+        with patch("api.main.QwenAgent", return_value=object()) as factory:
+            first = self.client.post(
+                "/warmup",
+                headers={"X-API-Key": "test-secret-key"},
+            )
+            second = self.client.post(
+                "/warmup",
+                headers={"X-API-Key": "test-secret-key"},
+            )
+
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        factory.assert_called_once()
+
+    def test_failed_warmup_returns_503_and_keeps_readiness_unavailable(self):
+        with patch(
+            "api.main.QwenAgent",
+            side_effect=RuntimeError("model loading failed"),
+        ):
+            response = self.client.post(
+                "/warmup",
+                headers={"X-API-Key": "test-secret-key"},
+            )
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(
+            response.json()["detail"],
+            "Agent initialization failed.",
+        )
+
+        readiness = self.client.get("/ready")
+        self.assertEqual(readiness.status_code, 503)
+        self.assertEqual(readiness.json()["agent_state"], "failed")
+
+    def test_warmup_rejects_missing_api_key(self):
+        with patch("api.main.get_agent") as get_agent:
+            response = self.client.post("/warmup")
+
+        self.assertEqual(response.status_code, 401)
+        get_agent.assert_not_called()
+
+    def test_warmup_fails_closed_when_api_key_is_not_configured(self):
+        os.environ.pop("MANAR_API_KEY", None)
+
+        with patch("api.main.get_agent") as get_agent:
+            response = self.client.post(
+                "/warmup",
+                headers={"X-API-Key": "test-secret-key"},
+            )
+
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(
+            response.json()["detail"],
+            "API authentication is not configured.",
+        )
+        get_agent.assert_not_called()
+
+
 class TestAuthenticationConfiguration(unittest.TestCase):
     def test_missing_api_key_configuration_fails_closed(self):
         original_key = os.environ.pop("MANAR_API_KEY", None)

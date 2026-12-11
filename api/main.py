@@ -3,7 +3,7 @@ import threading
 import time
 import uuid
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from agents.core.qwen_agent import QwenAgent
@@ -97,6 +97,24 @@ def readiness():
             "agent_state": state,
         },
     )
+
+
+@app.post("/warmup")
+def warmup(_: None = Depends(require_api_key)):
+    try:
+        get_agent()
+    except Exception:
+        logger.exception("Agent warm-up failed")
+        raise HTTPException(
+            status_code=503,
+            detail="Agent initialization failed.",
+        )
+
+    return {
+        "status": "ready",
+        "service": "manar-ai-lab",
+        "agent_state": _agent_state,
+    }
 
 
 @app.post("/generate", response_model=GenerateResponse)
