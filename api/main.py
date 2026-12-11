@@ -4,6 +4,7 @@ import time
 import uuid
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from agents.core.qwen_agent import QwenAgent
 from api.auth import require_api_key
@@ -30,16 +31,24 @@ logging.basicConfig(
 logger = logging.getLogger("manar-ai-lab")
 
 _agent = None
+_agent_state = "not_initialized"
 _agent_lock = threading.Lock()
 
 
 def get_agent():
-    global _agent
+    global _agent, _agent_state
 
     if _agent is None:
         with _agent_lock:
             if _agent is None:
-                _agent = QwenAgent()
+                _agent_state = "initializing"
+                try:
+                    _agent = QwenAgent()
+                except Exception:
+                    _agent_state = "failed"
+                    raise
+                else:
+                    _agent_state = "ready"
 
     return _agent
 
@@ -73,6 +82,21 @@ def health():
         "status": "ok",
         "service": "manar-ai-lab",
     }
+
+
+@app.get("/ready")
+def readiness():
+    state = _agent_state
+    is_ready = state == "ready" and _agent is not None
+
+    return JSONResponse(
+        status_code=200 if is_ready else 503,
+        content={
+            "status": "ready" if is_ready else "not_ready",
+            "service": "manar-ai-lab",
+            "agent_state": state,
+        },
+    )
 
 
 @app.post("/generate", response_model=GenerateResponse)

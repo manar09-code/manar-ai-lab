@@ -133,10 +133,100 @@ class TestAPI(unittest.TestCase):
 
 
 
+class TestReadiness(unittest.TestCase):
+    def setUp(self):
+        self.previous_agent = api_main._agent
+        self.previous_state = getattr(
+            api_main, "_agent_state", "not_initialized"
+        )
+        api_main._agent = None
+        api_main._agent_state = "not_initialized"
+        self.client = TestClient(app)
+
+    def tearDown(self):
+        api_main._agent = self.previous_agent
+        api_main._agent_state = self.previous_state
+
+    def test_readiness_is_unavailable_before_initialization(self):
+        response = self.client.get("/ready")
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["status"], "not_ready")
+        self.assertEqual(
+            response.json()["agent_state"],
+            "not_initialized",
+        )
+
+    def test_readiness_becomes_ready_after_initialization(self):
+        with patch("api.main.QwenAgent", return_value=object()):
+            api_main.get_agent()
+
+        response = self.client.get("/ready")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "ready")
+        self.assertEqual(response.json()["agent_state"], "ready")
+
+    def test_readiness_reports_failed_initialization(self):
+        with patch(
+            "api.main.QwenAgent",
+            side_effect=RuntimeError("model loading failed"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "model loading failed"):
+                api_main.get_agent()
+
+        response = self.client.get("/ready")
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["agent_state"], "failed")
+
+    def test_readiness_reports_initializing_without_blocking(self):
+        initialization_started = threading.Event()
+        allow_initialization = threading.Event()
+
+        def slow_initialization():
+            initialization_started.set()
+            if not allow_initialization.wait(timeout=3):
+                raise TimeoutError("Test initialization timed out")
+            return object()
+
+        try:
+            with patch(
+                "api.main.QwenAgent",
+                side_effect=slow_initialization,
+            ):
+                with ThreadPoolExecutor(max_workers=1) as executor:
+                    future = executor.submit(api_main.get_agent)
+
+                    self.assertTrue(initialization_started.wait(timeout=3))
+
+                    health_response = self.client.get("/health")
+                    ready_response = self.client.get("/ready")
+
+                    self.assertEqual(health_response.status_code, 200)
+                    self.assertEqual(ready_response.status_code, 503)
+                    self.assertEqual(
+                        ready_response.json()["agent_state"],
+                        "initializing",
+                    )
+
+                    allow_initialization.set()
+                    future.result(timeout=3)
+
+            ready_response = self.client.get("/ready")
+            self.assertEqual(ready_response.status_code, 200)
+            self.assertEqual(ready_response.json()["agent_state"], "ready")
+        finally:
+            allow_initialization.set()
+
+
+
 class TestAgentInitialization(unittest.TestCase):
     def test_concurrent_initialization_creates_one_agent(self):
         previous_agent = api_main._agent
+        previous_state = api_main._agent_state
         api_main._agent = None
+        api_main._agent_state = "not_initialized"
 
         barrier = threading.Barrier(8)
         initialization_count = 0
@@ -165,6 +255,7 @@ class TestAgentInitialization(unittest.TestCase):
             self.assertTrue(all(agent is agents[0] for agent in agents))
         finally:
             api_main._agent = previous_agent
+            api_main._agent_state = previous_state
 
 class TestAuthenticationConfiguration(unittest.TestCase):
     def test_missing_api_key_configuration_fails_closed(self):

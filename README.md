@@ -159,6 +159,7 @@ Read the full reports:
 - [Experiment 017: Agent runtime reliability hardening](docs/experiments/017-agent-runtime-reliability-hardening.md)
 - [Experiment 018: API strict request validation](docs/experiments/018-api-strict-request-validation.md)
 - [Experiment 019: API lifecycle and concurrency safety](docs/experiments/019-api-lifecycle-concurrency.md)
+- [Experiment 020: API health and readiness management](docs/experiments/020-api-health-readiness.md)
 
 ## Limitations and next steps
 
