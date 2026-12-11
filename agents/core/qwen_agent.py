@@ -194,6 +194,7 @@ class QwenAgent:
 
         tool_calls = 0
         tool_history = []
+        executed_tool_calls = set()
         policy_reprompts = 0
         max_policy_reprompts = 2
 
@@ -250,6 +251,23 @@ class QwenAgent:
 
             tool_name = tool_call["tool"]
             arguments = tool_call["arguments"]
+
+            arguments_signature = json.dumps(
+                arguments,
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=False,
+            )
+            call_identity = (tool_name, arguments_signature)
+
+            if call_identity in executed_tool_calls:
+                return build_result(
+                    "I stopped because the agent attempted to repeat an identical "
+                    "tool call. The previous attempt is already recorded in the "
+                    "tool history, so no duplicate execution was performed."
+                )
+
+            executed_tool_calls.add(call_identity)
 
             try:
                 tool_result = self.registry.execute(

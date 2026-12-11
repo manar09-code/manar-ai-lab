@@ -157,6 +157,42 @@ class TestAgent(unittest.TestCase):
         )
         self.assertEqual(result["answer"], "The final result is 18.")
 
+    def test_repeated_identical_tool_call_is_not_executed_twice(self):
+        agent = FakeAgent([
+            '{"tool":"calculator","arguments":{"expression":"12*5"}}',
+            '{"tool":"calculator","arguments":{"expression":"12*5"}}',
+            "The result is 60.",
+        ])
+
+        result = agent.run("Calculate 12*5.", max_tool_calls=3)
+
+        self.assertEqual(len(agent.registry.calls), 1)
+        self.assertEqual(result["tool_calls"], 1)
+        self.assertEqual(len(result["tool_history"]), 1)
+        self.assertEqual(result["tool_history"][0]["result"], 60)
+        self.assertIn("identical tool call", result["answer"].lower())
+
+
+    def test_repeated_failed_tool_call_is_not_retried(self):
+        call = '{"tool":"failing_tool","arguments":{}}'
+        agent = FakeAgent([
+            call,
+            call,
+            "The operation could not be completed.",
+        ])
+
+        result = agent.run("Use the failing tool.", max_tool_calls=3)
+
+        self.assertEqual(len(agent.registry.calls), 1)
+        self.assertEqual(result["tool_calls"], 1)
+        self.assertEqual(len(result["tool_history"]), 1)
+        self.assertEqual(
+            result["tool_history"][0]["error"],
+            "ValueError: intentional tool failure",
+        )
+        self.assertIn("identical tool call", result["answer"].lower())
+
+
     def test_max_tool_call_limit(self):
         agent = FakeAgent(
             [
