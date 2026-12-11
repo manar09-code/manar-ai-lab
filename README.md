@@ -158,6 +158,7 @@ Read the full reports:
 - [Experiment 013: Runtime tool-policy evaluation](docs/experiments/013-agent-policy-evaluation.md)
 - [Experiment 017: Agent runtime reliability hardening](docs/experiments/017-agent-runtime-reliability-hardening.md)
 - [Experiment 018: API strict request validation](docs/experiments/018-api-strict-request-validation.md)
+- [Experiment 019: API lifecycle and concurrency safety](docs/experiments/019-api-lifecycle-concurrency.md)
 
 ## Limitations and next steps
 
