@@ -122,7 +122,11 @@ class QwenAgent:
         }
 
     def run(self, question: str, max_tool_calls: int = 3):
-        if not isinstance(max_tool_calls, int) or max_tool_calls < 1:
+        if (
+            isinstance(max_tool_calls, bool)
+            or not isinstance(max_tool_calls, int)
+            or max_tool_calls < 1
+        ):
             raise ValueError("max_tool_calls must be a positive integer")
 
         required_tools = required_tool_sequence(question)

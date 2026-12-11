@@ -204,6 +204,9 @@ class TestAgent(unittest.TestCase):
         with self.assertRaises(ValueError):
             agent.run("Test", max_tool_calls="3")
 
+        with self.assertRaises(ValueError):
+            agent.run("Test", max_tool_calls=True)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
