@@ -1,6 +1,9 @@
 import sys
+import threading
+import time
 import types
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 from agents.tools import rag_search
@@ -93,6 +96,78 @@ class TestRagSearchTool(unittest.TestCase):
                 rag_search._retriever = StaticRetriever([record])
                 with self.assertRaises(ValueError):
                     rag_search.search_knowledge_base("QLoRA")
+
+    def test_concurrent_initialization_creates_one_retriever(self):
+        previous_retriever = rag_search._retriever
+        rag_search._retriever = None
+
+        barrier = threading.Barrier(8)
+        initialization_count = 0
+        count_lock = threading.Lock()
+
+        class SlowRetriever:
+            def __init__(self):
+                nonlocal initialization_count
+                with count_lock:
+                    initialization_count += 1
+                time.sleep(0.05)
+
+            def retrieve(self, query, top_k=3):
+                return []
+
+        try:
+            with patch(
+                "rag.retrieval.retriever.Retriever",
+                SlowRetriever,
+            ):
+                def search(_):
+                    barrier.wait(timeout=3)
+                    return rag_search.search_knowledge_base("test query")
+
+                with ThreadPoolExecutor(max_workers=8) as executor:
+                    results = list(executor.map(search, range(8)))
+
+            self.assertEqual(initialization_count, 1)
+            self.assertTrue(all(result["found"] is False for result in results))
+        finally:
+            rag_search._retriever = previous_retriever
+
+    def test_concurrent_retrieval_calls_are_serialized(self):
+        previous_retriever = rag_search._retriever
+        barrier = threading.Barrier(8)
+        state_lock = threading.Lock()
+
+        class ConcurrentRetriever:
+            def __init__(self):
+                self.active = 0
+                self.max_active = 0
+
+            def retrieve(self, query, top_k=3):
+                with state_lock:
+                    self.active += 1
+                    self.max_active = max(self.max_active, self.active)
+                try:
+                    time.sleep(0.05)
+                    return []
+                finally:
+                    with state_lock:
+                        self.active -= 1
+
+        retriever = ConcurrentRetriever()
+        try:
+            rag_search._retriever = retriever
+
+            def search(_):
+                barrier.wait(timeout=3)
+                return rag_search.search_knowledge_base("concurrent query")
+
+            with ThreadPoolExecutor(max_workers=8) as executor:
+                results = list(executor.map(search, range(8)))
+
+            self.assertTrue(all(result["found"] is False for result in results))
+            self.assertEqual(retriever.max_active, 1)
+        finally:
+            rag_search._retriever = previous_retriever
 
     def test_no_results_returns_explicit_not_found_payload(self):
         class EmptyRetriever:

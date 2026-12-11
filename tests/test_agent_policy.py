@@ -1,3 +1,4 @@
+import threading
 import unittest
 
 from agents.core.qwen_agent import QwenAgent
@@ -35,6 +36,7 @@ class FakeRegistry:
 
 class FakeAgent(QwenAgent):
     def __init__(self, responses):
+        self._inference_lock = threading.Lock()
         self.registry = FakeRegistry()
         self.responses = iter(responses)
 

@@ -1,9 +1,12 @@
+import threading
 from typing import Any
 
 from agents.core.rag_evidence import validate_evidence_records
 
 
 _retriever = None
+_retriever_lock = threading.Lock()
+_retrieval_lock = threading.Lock()
 MAX_TOP_K = 5
 
 
@@ -22,9 +25,12 @@ def search_knowledge_base(query: str, top_k: int = 3) -> dict[str, Any]:
 
     global _retriever
     if _retriever is None:
-        _retriever = Retriever()
+        with _retriever_lock:
+            if _retriever is None:
+                _retriever = Retriever()
 
-    results = _retriever.retrieve(query.strip(), top_k=top_k)
+    with _retrieval_lock:
+        results = _retriever.retrieve(query.strip(), top_k=top_k)
 
     if not isinstance(results, list):
         raise ValueError("Retriever must return a list of evidence records.")

@@ -1,4 +1,5 @@
 import logging
+import threading
 import time
 import uuid
 
@@ -29,13 +30,16 @@ logging.basicConfig(
 logger = logging.getLogger("manar-ai-lab")
 
 _agent = None
+_agent_lock = threading.Lock()
 
 
 def get_agent():
     global _agent
 
     if _agent is None:
-        _agent = QwenAgent()
+        with _agent_lock:
+            if _agent is None:
+                _agent = QwenAgent()
 
     return _agent
 

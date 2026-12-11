@@ -1,9 +1,13 @@
 import os
+import threading
+import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+import api.main as api_main
 from api.main import app
 
 
@@ -126,6 +130,41 @@ class TestAPI(unittest.TestCase):
 
         self.assertEqual(response.status_code, 401)
 
+
+
+
+class TestAgentInitialization(unittest.TestCase):
+    def test_concurrent_initialization_creates_one_agent(self):
+        previous_agent = api_main._agent
+        api_main._agent = None
+
+        barrier = threading.Barrier(8)
+        initialization_count = 0
+        count_lock = threading.Lock()
+
+        def create_agent():
+            nonlocal initialization_count
+            with count_lock:
+                initialization_count += 1
+            time.sleep(0.05)
+            return object()
+
+        try:
+            with patch("api.main.QwenAgent", side_effect=create_agent):
+                def request_agent():
+                    barrier.wait(timeout=3)
+                    return api_main.get_agent()
+
+                with ThreadPoolExecutor(max_workers=8) as executor:
+                    agents = list(executor.map(
+                        lambda _: request_agent(),
+                        range(8),
+                    ))
+
+            self.assertEqual(initialization_count, 1)
+            self.assertTrue(all(agent is agents[0] for agent in agents))
+        finally:
+            api_main._agent = previous_agent
 
 class TestAuthenticationConfiguration(unittest.TestCase):
     def test_missing_api_key_configuration_fails_closed(self):

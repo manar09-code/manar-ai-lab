@@ -1,4 +1,7 @@
+import threading
+import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 
 from agents.core.protocol import parse_tool_call
 from agents.core.qwen_agent import QwenAgent
@@ -29,12 +32,39 @@ class FakeAgent(QwenAgent):
     def __init__(self, responses):
         self.registry = FakeRegistry()
         self.responses = iter(responses)
+        self._inference_lock = threading.Lock()
 
     def _tool_descriptions(self):
         return "[]"
 
     def _generate(self, messages):
         return next(self.responses)
+
+
+class ConcurrentFakeAgent(QwenAgent):
+    def __init__(self):
+        self.registry = FakeRegistry()
+        self._inference_lock = threading.Lock()
+        self._state_lock = threading.Lock()
+        self.active_generations = 0
+        self.max_active_generations = 0
+
+    def _tool_descriptions(self):
+        return "[]"
+
+    def _generate(self, messages):
+        with self._state_lock:
+            self.active_generations += 1
+            self.max_active_generations = max(
+                self.max_active_generations,
+                self.active_generations,
+            )
+        try:
+            time.sleep(0.05)
+            return "Completed safely."
+        finally:
+            with self._state_lock:
+                self.active_generations -= 1
 
 
 class TestProtocol(unittest.TestCase):
@@ -111,6 +141,22 @@ class TestToolRegistry(unittest.TestCase):
 
 
 class TestAgent(unittest.TestCase):
+    def test_run_and_direct_generation_do_not_overlap(self):
+        agent = ConcurrentFakeAgent()
+        barrier = threading.Barrier(8)
+
+        def invoke(index):
+            barrier.wait(timeout=3)
+            if index % 2:
+                return agent.generate_direct("Say hello.")
+            return agent.run("Say hello.")
+
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            results = list(executor.map(invoke, range(8)))
+
+        self.assertEqual(len(results), 8)
+        self.assertEqual(agent.max_active_generations, 1)
+
     def test_direct_answer(self):
         agent = FakeAgent(["The answer is 42."])
 

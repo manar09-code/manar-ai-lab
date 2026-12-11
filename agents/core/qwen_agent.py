@@ -1,4 +1,5 @@
 import json
+import threading
 import time
 
 try:
@@ -16,6 +17,7 @@ MODEL_NAME = "Qwen/Qwen3-8B"
 
 class QwenAgent:
     def __init__(self, adapter_path: str | None = None):
+        self._inference_lock = threading.Lock()
         global torch
 
         try:
@@ -94,6 +96,10 @@ class QwenAgent:
         ).strip()
 
     def generate_direct(self, prompt: str):
+        with self._inference_lock:
+            return self._generate_direct_locked(prompt)
+
+    def _generate_direct_locked(self, prompt: str):
         if torch is not None and torch.cuda.is_available():
             torch.cuda.reset_peak_memory_stats()
 
@@ -123,6 +129,10 @@ class QwenAgent:
         }
 
     def run(self, question: str, max_tool_calls: int = 3):
+        with self._inference_lock:
+            return self._run_locked(question, max_tool_calls)
+
+    def _run_locked(self, question: str, max_tool_calls: int = 3):
         if (
             isinstance(max_tool_calls, bool)
             or not isinstance(max_tool_calls, int)
