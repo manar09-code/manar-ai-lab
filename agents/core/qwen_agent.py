@@ -6,6 +6,7 @@ try:
 except ImportError:
     torch = None
 
+from agents.core.rag_evidence import validate_evidence_records
 from agents.core.protocol import format_tool_result, parse_tool_call
 from agents.core.tool_policy import required_tool_sequence
 
@@ -290,27 +291,40 @@ class QwenAgent:
                 }
             )
 
-            # Fail closed unless retrieval returns a usable evidence payload.
-            # A malformed "found=true" response or an empty results list must not
-            # be treated as support for a factual answer or downstream calculation.
+            if error is not None and tool_name == "rag_search":
+                return build_result(
+                    "I couldn't answer this from the internal knowledge base "
+                    "because retrieval failed. I won't calculate from unavailable "
+                    "or unsupported evidence."
+                )
+
+            # Validate RAG payloads again at the agent boundary. This protects
+            # against malformed results from alternative registry implementations.
             if error is None and tool_name == "rag_search":
-                results = (
-                    tool_result.get("results")
-                    if isinstance(tool_result, dict)
-                    else None
-                )
-                has_usable_evidence = (
-                    isinstance(tool_result, dict)
-                    and tool_result.get("found") is True
-                    and isinstance(results, list)
-                    and any(
-                        isinstance(item, dict)
-                        and isinstance(item.get("text"), str)
-                        and item["text"].strip()
-                        for item in results
+                try:
+                    if (
+                        not isinstance(tool_result, dict)
+                        or type(tool_result.get("found")) is not bool
+                    ):
+                        raise ValueError("Malformed RAG result payload.")
+
+                    evidence = validate_evidence_records(
+                        tool_result.get("results")
                     )
-                )
-                if not has_usable_evidence:
+
+                    if tool_result["found"] is False and evidence:
+                        raise ValueError(
+                            "RAG reported no results but supplied evidence."
+                        )
+
+                except ValueError:
+                    return build_result(
+                        "I couldn't answer this from the internal knowledge base "
+                        "because the RAG tool returned malformed evidence. "
+                        "I won't calculate from unsupported evidence."
+                    )
+
+                if tool_result["found"] is False or not evidence:
                     return build_result(
                         "I couldn't answer this from the internal knowledge base because "
                         "no relevant evidence or usable source text was returned. "

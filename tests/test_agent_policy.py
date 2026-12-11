@@ -5,11 +5,18 @@ from agents.tools.calculator import calculate
 
 
 class FakeRegistry:
-    def __init__(self, rag_result=None):
+    def __init__(self, rag_result=None, rag_error=None):
         self.calls = []
+        self.rag_error = rag_error
         self.rag_result = rag_result if rag_result is not None else {
             "found": True,
-            "results": [{"text": "QLoRA uses 4-bit NF4."}],
+            "results": [{
+                "rank": 1,
+                "score": 0.82,
+                "source": "guide.md",
+                "chunk_id": 7,
+                "text": "QLoRA uses 4-bit NF4.",
+            }],
         }
 
     def list_tools(self):
@@ -18,6 +25,8 @@ class FakeRegistry:
     def execute(self, name, **kwargs):
         self.calls.append((name, kwargs))
         if name == "rag_search":
+            if self.rag_error is not None:
+                raise self.rag_error
             return self.rag_result
         if name == "calculator":
             return calculate(kwargs["expression"])
@@ -64,6 +73,63 @@ class TestAgentPolicy(unittest.TestCase):
         )
         self.assertEqual(result["tool_history"][1]["result"], 16)
         self.assertEqual(result["answer"], "Final answer: 16.")
+
+    def test_rag_execution_error_abstains_without_calculator(self):
+        agent = FakeAgent([
+            '{"tool":"rag_search","arguments":{"query":"missing criterion"}}',
+        ])
+        agent.registry = FakeRegistry(
+            rag_error=RuntimeError("retriever unavailable")
+        )
+
+        result = agent.run(
+            "According to the internal knowledge base, how many criteria are listed? "
+            "Multiply the count by 5.",
+            max_tool_calls=1,
+        )
+
+        self.assertEqual(
+            [name for name, _ in agent.registry.calls],
+            ["rag_search"],
+        )
+        self.assertEqual(result["tool_calls"], 1)
+        self.assertEqual(
+            result["tool_history"][0]["error"],
+            "RuntimeError: retriever unavailable",
+        )
+        self.assertIn("retrieval failed", result["answer"].lower())
+        self.assertIn("won't calculate", result["answer"].lower())
+
+
+    def test_fails_closed_when_rag_evidence_has_no_source_metadata(self):
+        agent = FakeAgent([
+            '{"tool":"rag_search","arguments":{"query":"criteria"}}',
+            '{"tool":"calculator","arguments":{"expression":"3*5"}}',
+            "The answer is 15.",
+        ])
+        agent.registry = FakeRegistry(rag_result={
+            "found": True,
+            "results": [{
+                "rank": 1,
+                "score": 0.82,
+                "chunk_id": 7,
+                "text": "Three criteria were identified.",
+            }],
+        })
+
+        result = agent.run(
+            "According to the internal knowledge base, how many criteria are listed? "
+            "Multiply the count by 5."
+        )
+
+        self.assertEqual(
+            [name for name, _ in agent.registry.calls],
+            ["rag_search"],
+        )
+        self.assertEqual(result["tool_calls"], 1)
+        self.assertIn("malformed", result["answer"].lower())
+        self.assertIn("won't calculate", result["answer"].lower())
+
 
     def test_fails_safely_after_repeated_policy_violations(self):
         agent = FakeAgent([
@@ -142,7 +208,7 @@ class TestAgentPolicy(unittest.TestCase):
             ["rag_search"],
         )
         self.assertEqual(result["tool_calls"], 1)
-        self.assertIn("usable source text", result["answer"].lower())
+        self.assertIn("malformed evidence", result["answer"].lower())
 
     def test_rag_followup_instructs_model_to_cite_returned_sources(self):
         agent = FakeAgent([
@@ -155,7 +221,7 @@ class TestAgentPolicy(unittest.TestCase):
                 "rank": 1,
                 "score": 0.82,
                 "source": "guide.md",
-                "chunk_id": "chunk-7",
+                "chunk_id": 7,
                 "text": "QLoRA uses quantization and low-rank adapters.",
             }],
         })
@@ -190,7 +256,7 @@ class TestAgentPolicy(unittest.TestCase):
                 "rank": 1,
                 "score": 0.9,
                 "source": "rag_systems.md",
-                "chunk_id": "rag-generation-quality-criteria",
+                "chunk_id": 8,
                 "text": source_text,
             }],
         })

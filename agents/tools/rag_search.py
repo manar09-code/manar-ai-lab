@@ -1,5 +1,7 @@
 from typing import Any
 
+from agents.core.rag_evidence import validate_evidence_records
+
 
 _retriever = None
 MAX_TOP_K = 5
@@ -24,6 +26,9 @@ def search_knowledge_base(query: str, top_k: int = 3) -> dict[str, Any]:
 
     results = _retriever.retrieve(query.strip(), top_k=top_k)
 
+    if not isinstance(results, list):
+        raise ValueError("Retriever must return a list of evidence records.")
+
     if not results:
         return {
             "found": False,
@@ -31,17 +36,7 @@ def search_knowledge_base(query: str, top_k: int = 3) -> dict[str, Any]:
             "results": [],
         }
 
-    evidence = []
-    for result in results:
-        evidence.append(
-            {
-                "rank": result["rank"],
-                "score": float(result["score"]),
-                "source": result["source"],
-                "chunk_id": result["chunk_id"],
-                "text": result["text"],
-            }
-        )
+    evidence = validate_evidence_records(results)
 
     return {
         "found": True,

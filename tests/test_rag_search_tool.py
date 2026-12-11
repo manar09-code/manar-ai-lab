@@ -17,7 +17,7 @@ class FakeRetriever:
                 "rank": 1,
                 "score": 0.82,
                 "source": "guide.md",
-                "chunk_id": "chunk-7",
+                "chunk_id": 7,
                 "text": "QLoRA uses quantization and low-rank adapters.",
             }
         ]
@@ -40,7 +40,7 @@ class TestRagSearchTool(unittest.TestCase):
             "rank": 1,
             "score": 0.82,
             "source": "guide.md",
-            "chunk_id": "chunk-7",
+            "chunk_id": 7,
             "text": "QLoRA uses quantization and low-rank adapters.",
         }])
 
@@ -58,6 +58,41 @@ class TestRagSearchTool(unittest.TestCase):
                 with self.assertRaises(expected):
                     rag_search.search_knowledge_base("query", top_k=top_k)
         self.assertEqual(self.retriever.calls, [])
+
+    def test_rejects_malformed_retriever_evidence(self):
+        valid = {
+            "rank": 1,
+            "score": 0.82,
+            "source": "guide.md",
+            "chunk_id": 7,
+            "text": "QLoRA uses quantization.",
+        }
+
+        invalid_records = [
+            None,
+            {key: value for key, value in valid.items() if key != "source"},
+            {**valid, "rank": True},
+            {**valid, "rank": 0},
+            {**valid, "score": float("nan")},
+            {**valid, "score": float("inf")},
+            {**valid, "score": "0.82"},
+            {**valid, "source": " "},
+            {**valid, "chunk_id": -1},
+            {**valid, "text": "  "},
+        ]
+
+        class StaticRetriever:
+            def __init__(self, results):
+                self.results = results
+
+            def retrieve(self, query, top_k=3):
+                return self.results
+
+        for record in invalid_records:
+            with self.subTest(record=record):
+                rag_search._retriever = StaticRetriever([record])
+                with self.assertRaises(ValueError):
+                    rag_search.search_knowledge_base("QLoRA")
 
     def test_no_results_returns_explicit_not_found_payload(self):
         class EmptyRetriever:
