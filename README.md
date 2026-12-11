@@ -157,6 +157,7 @@ Read the full reports:
 - [Experiment 012: QLoRA results](docs/experiments/012-agent-qlora-tool-use-results.md)
 - [Experiment 013: Runtime tool-policy evaluation](docs/experiments/013-agent-policy-evaluation.md)
 - [Experiment 017: Agent runtime reliability hardening](docs/experiments/017-agent-runtime-reliability-hardening.md)
+- [Experiment 018: API strict request validation](docs/experiments/018-api-strict-request-validation.md)
 
 ## Limitations and next steps
 
