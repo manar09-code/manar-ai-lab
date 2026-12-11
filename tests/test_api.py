@@ -1,5 +1,6 @@
 import os
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -38,6 +39,63 @@ class TestAPI(unittest.TestCase):
         )
 
         self.assertEqual(response.status_code, 422)
+
+    def test_max_tool_calls_rejects_non_integer_types(self):
+        invalid_values = [True, "3", 2.5]
+
+        for value in invalid_values:
+            with self.subTest(value=value):
+                with patch("api.main.get_agent") as get_agent:
+                    get_agent.return_value.run.return_value = {
+                        "answer": "Test answer",
+                        "tool_used": None,
+                        "tool_calls": 0,
+                        "tool_history": [],
+                        "generation_time_seconds": 0.0,
+                        "peak_vram_gb": 0.0,
+                    }
+
+                    response = self.client.post(
+                        "/agent",
+                        json={
+                            "question": "test",
+                            "max_tool_calls": value,
+                        },
+                        headers={"X-API-Key": "test-secret-key"},
+                    )
+
+                    self.assertEqual(response.status_code, 422)
+                    get_agent.assert_not_called()
+
+    def test_valid_max_tool_calls_and_default(self):
+        cases = [
+            ({"question": "test", "max_tool_calls": 3}, 3),
+            ({"question": "test"}, 3),
+        ]
+
+        for payload, expected_limit in cases:
+            with self.subTest(payload=payload):
+                with patch("api.main.get_agent") as get_agent:
+                    get_agent.return_value.run.return_value = {
+                        "answer": "Test answer",
+                        "tool_used": None,
+                        "tool_calls": 0,
+                        "tool_history": [],
+                        "generation_time_seconds": 0.0,
+                        "peak_vram_gb": 0.0,
+                    }
+
+                    response = self.client.post(
+                        "/agent",
+                        json=payload,
+                        headers={"X-API-Key": "test-secret-key"},
+                    )
+
+                    self.assertEqual(response.status_code, 200)
+                    get_agent.return_value.run.assert_called_once_with(
+                        "test",
+                        max_tool_calls=expected_limit,
+                    )
 
     def test_max_tool_calls_limit(self):
         response = self.client.post(

@@ -15,7 +15,7 @@ class GenerateResponse(BaseModel):
 
 class AgentRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=8000)
-    max_tool_calls: int = Field(default=3, ge=1, le=5)
+    max_tool_calls: int = Field(default=3, ge=1, le=5, strict=True)
 
 
 class AgentResponse(BaseModel):
