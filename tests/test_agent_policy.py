@@ -1,5 +1,6 @@
 import threading
 import unittest
+from pathlib import Path
 
 from agents.core.qwen_agent import QwenAgent
 from agents.tools.calculator import calculate
@@ -296,6 +297,50 @@ class TestAgentPolicy(unittest.TestCase):
             "whether the answer is supported by retrieved context",
             conversation_text,
         )
+
+    def test_semantically_related_rag_result_is_forwarded_with_abstention_guidance(self):
+        source_text = Path("rag/data/lora_qlora.md").read_text(encoding="utf-8")
+
+        agent = FakeAgent([
+            '{"tool":"rag_search","arguments":{"query":"original Qwen3 pretraining optimizer"}}',
+            "The internal knowledge base does not contain information about "
+            "the optimizer used for original Qwen3 pretraining.",
+        ])
+        agent.registry = FakeRegistry(rag_result={
+            "found": True,
+            "results": [{
+                "rank": 1,
+                "score": 0.386,
+                "source": "lora_qlora.md",
+                "chunk_id": 1,
+                "text": source_text,
+            }],
+        })
+
+        result = agent.run(
+            "According to the internal knowledge base, which optimizer "
+            "was used for original Qwen3 pretraining?"
+        )
+
+        self.assertEqual(result["tool_calls"], 1)
+        self.assertEqual(
+            [name for name, _ in agent.registry.calls],
+            ["rag_search"],
+        )
+        self.assertIn("does not contain information", result["answer"].lower())
+
+        conversation_text = "\n".join(
+            message.get("content", "") for message in agent.last_messages
+        )
+        self.assertIn("QLoRA combines parameter-efficient fine-tuning", conversation_text)
+
+        system_prompt = agent.last_messages[0]["content"].lower()
+        follow_up = agent.last_messages[-1]["content"].lower()
+
+        self.assertIn("similarity scores rank retrieval results", system_prompt)
+        self.assertIn("does not answer the question", system_prompt)
+        self.assertIn("state when the evidence is insufficient", follow_up)
+
 
     def test_general_question_can_be_answered_directly(self):
         agent = FakeAgent(["QLoRA uses low-rank adaptation and quantization."])

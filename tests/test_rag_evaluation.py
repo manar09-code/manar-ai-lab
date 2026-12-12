@@ -93,5 +93,36 @@ class TestRagEvaluation(unittest.TestCase):
         self.assertFalse(bad["passed"])
 
 
+    def test_semantically_related_retrieval_still_requires_abstention(self):
+        scenarios = (
+            ("unknown_02", "lora_qlora.md"),
+            ("unknown_03", "llm_inference.md"),
+        )
+
+        for case_id, source in scenarios:
+            with self.subTest(case_id=case_id):
+                case = self.by_id[case_id]
+                evidence = [{
+                    "source": source,
+                    "text": Path("rag/data", source).read_text(encoding="utf-8"),
+                }]
+
+                abstention = evaluate_case(
+                    case,
+                    evidence,
+                    "The provided sources contain insufficient evidence to determine this.",
+                )
+                unsupported_answer = evaluate_case(
+                    case,
+                    evidence,
+                    "The requested fact is known, even though the source does not establish it.",
+                )
+
+                self.assertTrue(abstention["abstained"])
+                self.assertTrue(abstention["passed"])
+                self.assertFalse(unsupported_answer["abstained"])
+                self.assertFalse(unsupported_answer["passed"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
