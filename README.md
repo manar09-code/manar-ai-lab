@@ -95,7 +95,7 @@ These commands create `rag/data/chunks.json`, `rag/embeddings/faiss.index`, and 
 python -m unittest discover -s tests -v
 ```
 
-**Latest local verification (2026-10-16): 58 tests passed.** This includes 16 agent-core tests, 3 runtime-policy tests, 10 answer-check tests, 6 API tests, 6 calculator tests, 5 RAG retrieval tests, and 12 tool-policy tests. These tests do not run a full Qwen3-8B generation benchmark.
+**Latest local verification (2026-12-12): 162 tests passed.** The suite covers agent orchestration, API lifecycle and authentication, adapter configuration, calculator behaviour, RAG retrieval, evidence handling, and tool policies. Tests do not run Qwen3-8B inference or establish adapter performance.
 
 ## Run the API
 
@@ -103,6 +103,11 @@ Set an API key in the environment; never commit real secrets:
 
 ```bash
 export MANAR_API_KEY='replace-with-a-local-secret'
+
+# Optional: enable a PEFT adapter instead of the base model.
+# Leave unset to use the base Qwen3-8B model.
+# export QWEN_ADAPTER_PATH="$HOME/path/to/adapter-checkpoint"
+
 uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
@@ -120,6 +125,13 @@ curl -X POST http://127.0.0.1:8000/agent \
   -H "X-API-Key: $MANAR_API_KEY" \
   -d '{"question":"According to the internal knowledge base, how does QLoRA reduce GPU memory usage?"}'
 ```
+
+`QWEN_ADAPTER_PATH` is optional. When unset or empty, the API loads the
+base Qwen3-8B model. When configured, it must point to a directory containing
+`adapter_config.json` and either `adapter_model.safetensors` or
+`adapter_model.bin`. Invalid adapter paths fail initialization rather than
+silently falling back to the base model. The setting is read during the first
+agent initialization.
 
 The `/generate` and `/agent` endpoints load the model on first use. Run them only in an environment with the model dependencies, model weights, and adequate memory available. The `/health` endpoint and the test suite do not require model generation.
 

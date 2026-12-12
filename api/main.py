@@ -1,7 +1,9 @@
 import logging
+import os
 import threading
 import time
 import uuid
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -35,6 +37,35 @@ _agent_state = "not_initialized"
 _agent_lock = threading.Lock()
 
 
+
+def configured_adapter_path() -> str | None:
+    """Return a validated optional PEFT adapter directory."""
+    configured_path = os.getenv("QWEN_ADAPTER_PATH")
+
+    if configured_path is None or not configured_path.strip():
+        return None
+
+    adapter_dir = Path(configured_path).expanduser()
+
+    if not adapter_dir.is_dir():
+        raise FileNotFoundError(
+            "QWEN_ADAPTER_PATH must reference an existing directory."
+        )
+
+    if not (adapter_dir / "adapter_config.json").is_file():
+        raise FileNotFoundError(
+            "The configured adapter directory is missing adapter_config.json."
+        )
+
+    weight_files = ("adapter_model.safetensors", "adapter_model.bin")
+    if not any((adapter_dir / name).is_file() for name in weight_files):
+        raise FileNotFoundError(
+            "The configured adapter directory is missing adapter weights."
+        )
+
+    return str(adapter_dir.resolve())
+
+
 def get_agent():
     global _agent, _agent_state
 
@@ -43,7 +74,11 @@ def get_agent():
             if _agent is None:
                 _agent_state = "initializing"
                 try:
-                    _agent = QwenAgent()
+                    adapter_path = configured_adapter_path()
+                    if adapter_path is None:
+                        _agent = QwenAgent()
+                    else:
+                        _agent = QwenAgent(adapter_path=adapter_path)
                 except Exception:
                     _agent_state = "failed"
                     raise
