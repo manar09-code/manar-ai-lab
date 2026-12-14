@@ -209,9 +209,16 @@ def evaluate_record(record, expectation):
         "unavailable_checks": [
             name for name, value in checks.items() if value is None
         ],
+        "grounded_evaluation_status": (
+            "evaluable" if history_available
+            else "not_evaluable_missing_tool_history"
+        ),
         "grounded_success": (
-            available_checks == len(checks)
-            and passed_checks == len(checks)
+            (
+                available_checks == len(checks)
+                and passed_checks == len(checks)
+            )
+            if history_available else None
         ),
         "answer": answer,
     }
@@ -219,6 +226,16 @@ def evaluate_record(record, expectation):
 
 def load_records(path):
     data = json.loads(path.read_text(encoding="utf-8"))
+
+    if (
+        isinstance(data, dict)
+        and "summary_by_variant" in data
+        and isinstance(data.get("cases"), list)
+    ):
+        raise ValueError(
+            "Input is an already-scored evaluation report, not raw model "
+            "records. Supply raw records containing tool_history."
+        )
 
     # Experiment 013 format: {"base": {"cases": [...]}, "qlora_adapter": {...}}
     if (
@@ -277,6 +294,11 @@ def missing_expected_cases_by_variant(records, selected, expected_variants):
 def main():
     parser = argparse.ArgumentParser(
         description="Score saved multi-step agent results without model inference."
+    )
+    parser.add_argument(
+        "--experiment",
+        default="015-grounded-counting-evaluation",
+        help="Experiment identifier recorded in the output report.",
     )
     parser.add_argument(
         "--input", type=Path, default=DEFAULT_INPUT,
@@ -361,11 +383,20 @@ def main():
 
     summary = {}
     for variant, rows in sorted(by_variant.items()):
+        evaluable_rows = [
+            row for row in rows if row["grounded_success"] is not None
+        ]
+        grounded_successes = sum(
+            row["grounded_success"] is True for row in evaluable_rows
+        )
         summary[variant] = {
             "cases_scored": len(rows),
-            "grounded_successes": sum(row["grounded_success"] for row in rows),
+            "grounded_cases_evaluable": len(evaluable_rows),
+            "grounded_cases_not_evaluable": len(rows) - len(evaluable_rows),
+            "grounded_successes": grounded_successes,
             "grounded_success_rate": (
-                sum(row["grounded_success"] for row in rows) / len(rows)
+                grounded_successes / len(evaluable_rows)
+                if evaluable_rows else None
             ),
             "check_totals": {
                 check: {
@@ -378,7 +409,7 @@ def main():
         }
 
     output = {
-        "experiment": "015-grounded-counting-evaluation",
+        "experiment": args.experiment,
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "input_file": str(args.input),
         "expectations": selected,
@@ -387,9 +418,11 @@ def main():
         "expected_cases_missing_from_input": skipped,
         "expected_cases_missing_from_input_by_variant": missing_by_variant,
         "note": (
-            "Offline checks of saved tool histories, retrieved evidence, calculator "
-            "expressions/results, and final answers. Passing these checks does not "
-            "prove internal reasoning or establish general model quality."
+            "Grounded success is evaluated only when tool_history is present as a list. "
+            "Records without tool_history are marked not evaluable and excluded from "
+            "the grounded success-rate denominator. An empty tool_history list is "
+            "available history and is evaluated as a failed workflow. These offline "
+            "checks do not prove internal reasoning or establish general model quality."
         ),
     }
 
@@ -403,10 +436,18 @@ def main():
     print(f"Scored records: {len(scored)}")
     print(f"Missing expected cases: {', '.join(skipped) if skipped else 'none'}")
     for variant, stats in sorted(summary.items()):
-        print(
-            f"{variant}: {stats['grounded_successes']}/{stats['cases_scored']} "
-            f"grounded successes"
-        )
+        evaluable = stats["grounded_cases_evaluable"]
+        not_evaluable = stats["grounded_cases_not_evaluable"]
+        if evaluable:
+            print(
+                f"{variant}: {stats['grounded_successes']}/{evaluable} "
+                f"grounded successes; {not_evaluable} not evaluable"
+            )
+        else:
+            print(
+                f"{variant}: no grounded cases evaluable; "
+                f"{not_evaluable} not evaluable"
+            )
         for check, totals in stats["check_totals"].items():
             print(
                 f"  {check}: {totals['passed']}/{totals['available']} passed "

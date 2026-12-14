@@ -1,8 +1,12 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
 from agents.evaluation.evaluate_grounded_counting import (
     EXPECTATIONS,
     evaluate_record,
+    load_records,
     missing_expected_cases_by_variant,
 )
 
@@ -52,6 +56,48 @@ class GroundedCountingEvaluationTests(unittest.TestCase):
         self.assertTrue(scored["grounded_success"])
         self.assertTrue(all(scored["checks"].values()))
 
+    def test_multi_02_correct_projection_count_passes(self):
+        source_text = Path("rag/data/lora_qlora.md").read_text(
+            encoding="utf-8"
+        )
+        record = make_record(
+            case_id="multi_02",
+            source="lora_qlora.md",
+            text=source_text,
+            expression="4 * 3",
+            result=12,
+            answer=(
+                "The four projection modules are q_proj, k_proj, "
+                "v_proj, and o_proj. The result is 12."
+            ),
+        )
+
+        scored = evaluate_record(record, EXPECTATIONS["multi_02"])
+
+        self.assertTrue(scored["grounded_success"])
+        self.assertTrue(all(scored["checks"].values()))
+        self.assertEqual(scored["actual_calculator_expression"], "4 * 3")
+        self.assertEqual(scored["actual_calculator_result"], 12)
+
+    def test_multi_02_missing_projection_module_fails_evidence(self):
+        source_text = Path("rag/data/lora_qlora.md").read_text(
+            encoding="utf-8"
+        ).replace("o_proj", "missing_module")
+
+        record = make_record(
+            case_id="multi_02",
+            source="lora_qlora.md",
+            text=source_text,
+            expression="4 * 3",
+            result=12,
+            answer="The result is 12.",
+        )
+
+        scored = evaluate_record(record, EXPECTATIONS["multi_02"])
+
+        self.assertFalse(scored["checks"]["supporting_evidence"])
+        self.assertFalse(scored["grounded_success"])
+
     def test_wrong_source_fails_evidence_checks(self):
         scored = evaluate_record(
             make_record(source="lora_qlora.md"),
@@ -85,6 +131,7 @@ class GroundedCountingEvaluationTests(unittest.TestCase):
         scored = evaluate_record(record, EXPECTATIONS["multi_05"])
         self.assertFalse(scored["checks"]["calculator_expression"])
         self.assertFalse(scored["checks"]["calculator_result"])
+        self.assertEqual(scored["grounded_evaluation_status"], "evaluable")
         self.assertFalse(scored["grounded_success"])
 
     def test_final_number_match_does_not_accept_15_inside_150(self):
@@ -159,7 +206,11 @@ class GroundedCountingEvaluationTests(unittest.TestCase):
         self.assertIsNone(scored["checks"]["calculator_expression"])
         self.assertIsNone(scored["checks"]["calculator_result"])
         self.assertIn("source_retrieved", scored["unavailable_checks"])
-        self.assertFalse(scored["grounded_success"])
+        self.assertIsNone(scored["grounded_success"])
+        self.assertEqual(
+            scored["grounded_evaluation_status"],
+            "not_evaluable_missing_tool_history",
+        )
 
     def test_empty_tool_history_is_not_a_grounded_success(self):
         record = make_record()
@@ -172,8 +223,21 @@ class GroundedCountingEvaluationTests(unittest.TestCase):
         self.assertFalse(scored["checks"]["source_retrieved"])
         self.assertFalse(scored["checks"]["calculator_expression"])
         self.assertFalse(scored["checks"]["calculator_result"])
+        self.assertEqual(scored["grounded_evaluation_status"], "evaluable")
         self.assertFalse(scored["grounded_success"])
 
+
+    def test_scored_report_is_rejected_as_input(self):
+        report = {"summary_by_variant": {}, "cases": []}
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "scored-report.json"
+            path.write_text(json.dumps(report), encoding="utf-8")
+
+            with self.assertRaisesRegex(
+                ValueError, "already-scored evaluation report"
+            ):
+                load_records(path)
 
 if __name__ == "__main__":
     unittest.main()

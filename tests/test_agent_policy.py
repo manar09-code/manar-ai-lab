@@ -298,6 +298,62 @@ class TestAgentPolicy(unittest.TestCase):
             conversation_text,
         )
 
+    def test_projection_module_count_supports_grounded_calculation(self):
+        source_text = Path("rag/data/lora_qlora.md").read_text(
+            encoding="utf-8"
+        )
+
+        agent = FakeAgent([
+            '{"tool":"rag_search","arguments":{"query":"LoRA target projection modules"}}',
+            '{"tool":"calculator","arguments":{"expression":"4*3"}}',
+            (
+                "The four projection modules are q_proj, k_proj, v_proj, "
+                "and o_proj. Four multiplied by 3 is 12. "
+                "[Source: lora_qlora.md]"
+            ),
+        ])
+        agent.registry = FakeRegistry(rag_result={
+            "found": True,
+            "results": [{
+                "rank": 1,
+                "score": 0.9,
+                "source": "lora_qlora.md",
+                "chunk_id": 1,
+                "text": source_text,
+            }],
+        })
+
+        result = agent.run(
+            "The knowledge base lists the LoRA target projection modules. "
+            "Count them and multiply the count by 3."
+        )
+
+        self.assertEqual(
+            [name for name, _ in agent.registry.calls],
+            ["rag_search", "calculator"],
+        )
+        self.assertEqual(
+            agent.registry.calls[1][1]["expression"],
+            "4*3",
+        )
+        self.assertEqual(result["tool_history"][1]["result"], 12)
+        self.assertIn("12", result["answer"])
+        self.assertIn("[Source: lora_qlora.md]", result["answer"])
+
+        conversation_text = "\n".join(
+            message.get("content", "") for message in agent.last_messages
+        ).lower()
+
+        for module in ("q_proj", "k_proj", "v_proj", "o_proj"):
+            self.assertIn(module, conversation_text)
+
+        system_prompt = agent.last_messages[0]["content"].lower()
+        self.assertIn("enumerate each distinct item explicitly", system_prompt)
+        self.assertIn(
+            "use the count supported by that enumeration in the calculator expression",
+            system_prompt,
+        )
+
     def test_semantically_related_rag_result_is_forwarded_with_abstention_guidance(self):
         source_text = Path("rag/data/lora_qlora.md").read_text(encoding="utf-8")
 
