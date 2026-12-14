@@ -1,4 +1,5 @@
 import argparse
+import copy
 import gc
 import json
 import statistics
@@ -41,9 +42,63 @@ def parse_args() -> argparse.Namespace:
         default=0,
         help="Optional case limit for a quick smoke evaluation; 0 means all cases.",
     )
+    parser.add_argument("--case-id", help="Run one case by exact ID.")
+    parser.add_argument(
+        "--capture-generation-trace",
+        action="store_true",
+        help="Save each generation's input messages and raw model response.",
+    )
+    parser.add_argument(
+        "--output", type=Path, default=OUTPUT_FILE,
+        help="Path for the evaluation report.",
+    )
+    parser.add_argument(
+        "--experiment",
+        default="016-agent-qlora-comparison-corrected",
+        help="Experiment identifier recorded in the report.",
+    )
     return parser.parse_args()
 
 
+
+
+
+def select_cases(cases, case_id=None, limit=0):
+    if case_id:
+        matches = [case for case in cases if case["id"] == case_id]
+        if len(matches) != 1:
+            raise ValueError(
+                f"Expected exactly one case with ID {case_id!r}; "
+                f"found {len(matches)}."
+            )
+        cases = matches
+
+    if limit:
+        cases = cases[:limit]
+
+    if not cases:
+        raise ValueError("No evaluation cases selected.")
+
+    return cases
+
+
+def install_generation_trace(agent):
+    """Capture exact generation inputs and raw outputs."""
+    trace = []
+    original_generate = agent._generate
+
+    def traced_generate(messages):
+        input_messages = copy.deepcopy(messages)
+        response = original_generate(messages)
+        trace.append({
+            "generation_index": len(trace) + 1,
+            "messages": input_messages,
+            "response": response,
+        })
+        return response
+
+    agent._generate = traced_generate
+    return trace
 
 
 def summarize(name: str, records: list[dict]) -> dict:
@@ -96,16 +151,24 @@ def run_variant(
     variant: str,
     adapter_path: Path | None,
     cases: list[dict],
+    capture_generation_trace: bool = False,
 ) -> dict:
     print("\n" + "=" * 80)
     print(f"EVALUATING: {variant}")
     print("=" * 80)
 
     agent = QwenAgent(adapter_path=str(adapter_path) if adapter_path else None)
+    generation_trace = (
+        install_generation_trace(agent)
+        if capture_generation_trace else None
+    )
     records = []
 
     for index, case in enumerate(cases, start=1):
         print(f"\n[{index}/{len(cases)}] {case['id']} ({case['category']})")
+        trace_start = (
+            len(generation_trace) if generation_trace is not None else 0
+        )
         start = time.perf_counter()
         result = agent.run(case["question"], max_tool_calls=3)
         wall_seconds = time.perf_counter() - start
@@ -139,6 +202,8 @@ def run_variant(
             "peak_vram_gb": round(result["peak_vram_gb"], 3),
             "answer": result["answer"],
         }
+        if generation_trace is not None:
+            record["generation_trace"] = generation_trace[trace_start:]
         records.append(record)
 
         print(
@@ -170,10 +235,11 @@ def main() -> None:
     with CASES_FILE.open("r", encoding="utf-8") as stream:
         cases = json.load(stream)
 
-    if args.limit:
-        cases = cases[:args.limit]
-    if not cases:
-        raise ValueError("No evaluation cases selected")
+    cases = select_cases(
+        cases,
+        case_id=args.case_id,
+        limit=args.limit,
+    )
 
     if args.mode in {"both", "adapter"}:
         adapter_config = args.adapter / "adapter_config.json"
@@ -187,9 +253,15 @@ def main() -> None:
 
     variants = {}
     if args.mode in {"both", "base"}:
-        variants["base"] = run_variant("base", None, cases)
+        variants["base"] = run_variant(
+            "base", None, cases,
+            capture_generation_trace=args.capture_generation_trace,
+        )
     if args.mode in {"both", "adapter"}:
-        variants["qlora_adapter"] = run_variant("qlora_adapter", args.adapter, cases)
+        variants["qlora_adapter"] = run_variant(
+            "qlora_adapter", args.adapter, cases,
+            capture_generation_trace=args.capture_generation_trace,
+        )
 
     comparison = {}
     if "base" in variants and "qlora_adapter" in variants:
@@ -214,12 +286,14 @@ def main() -> None:
         }
 
     output = {
-        "experiment": "016-agent-qlora-comparison-corrected",
+        "experiment": args.experiment,
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "base_model": MODEL_NAME,
         "adapter_path": str(args.adapter),
         "case_file": str(CASES_FILE.relative_to(ROOT)),
         "case_count": len(cases),
+        "selected_case_ids": [case["id"] for case in cases],
+        "generation_trace_captured": args.capture_generation_trace,
         "note": (
             "Heuristic answer checks are not a semantic benchmark. Interpret results on this "
             "small held-out suite only; report regressions as well as improvements."
@@ -228,12 +302,12 @@ def main() -> None:
         "variants": variants,
     }
 
-    OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_FILE.write_text(
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(
         json.dumps(output, indent=2, ensure_ascii=False),
         encoding="utf-8",
     )
-    print(f"\nResults saved to: {OUTPUT_FILE}")
+    print(f"\nResults saved to: {args.output}")
 
 
 if __name__ == "__main__":
