@@ -128,6 +128,23 @@ def summarize(name: str, records: list[dict]) -> dict:
     }
 
 
+def compare_summaries(base: dict, tuned: dict) -> dict:
+    """Calculate QLoRA adapter metric deltas relative to the base model."""
+    metrics = (
+        "tool_sequence_accuracy",
+        "answer_check_accuracy",
+        "citation_compliance_rate",
+        "joint_success_rate",
+        "average_latency_seconds",
+        "max_peak_vram_gb",
+    )
+
+    return {
+        f"{metric}_delta": tuned[metric] - base[metric]
+        for metric in metrics
+    }
+
+
 def run_variant(
     variant: str,
     adapter_path: Path | None,
@@ -251,26 +268,7 @@ def main() -> None:
     if "base" in variants and "qlora_adapter" in variants:
         base = variants["base"]["summary"]
         tuned = variants["qlora_adapter"]["summary"]
-        comparison = {
-            "tool_sequence_accuracy_delta": (
-                tuned["tool_sequence_accuracy"] - base["tool_sequence_accuracy"]
-            ),
-            "answer_check_accuracy_delta": (
-                tuned["answer_check_accuracy"] - base["answer_check_accuracy"]
-            ),
-            "citation_compliance_rate_delta": (
-                tuned["citation_compliance_rate"] - base["citation_compliance_rate"]
-            ),
-            "joint_success_rate_delta": (
-                tuned["joint_success_rate"] - base["joint_success_rate"]
-            ),
-            "average_latency_seconds_delta": (
-                tuned["average_latency_seconds"] - base["average_latency_seconds"]
-            ),
-            "max_peak_vram_gb_delta": (
-                tuned["max_peak_vram_gb"] - base["max_peak_vram_gb"]
-            ),
-        }
+        comparison = compare_summaries(base, tuned)
 
     output = {
         "experiment": "016-agent-qlora-comparison-corrected",

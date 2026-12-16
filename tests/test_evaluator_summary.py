@@ -1,6 +1,9 @@
 import unittest
 
-from agents.evaluation.evaluate_agent_adapter import summarize
+from agents.evaluation.evaluate_agent_adapter import (
+    compare_summaries,
+    summarize,
+)
 
 
 def make_record(
@@ -73,6 +76,57 @@ class TestEvaluatorSummary(unittest.TestCase):
         self.assertEqual(result["citation_checks_applicable"], 0)
         self.assertEqual(result["citation_checks_passed"], 0)
         self.assertEqual(result["citation_compliance_rate"], 0.0)
+
+
+class TestCompareSummaries(unittest.TestCase):
+
+    def setUp(self):
+        self.base = {
+            "tool_sequence_accuracy": 0.90,
+            "answer_check_accuracy": 0.80,
+            "citation_compliance_rate": 0.70,
+            "joint_success_rate": 0.75,
+            "average_latency_seconds": 10.0,
+            "max_peak_vram_gb": 7.0,
+        }
+
+        self.tuned = {
+            "tool_sequence_accuracy": 1.00,
+            "answer_check_accuracy": 0.90,
+            "citation_compliance_rate": 0.60,
+            "joint_success_rate": 0.85,
+            "average_latency_seconds": 12.0,
+            "max_peak_vram_gb": 7.5,
+        }
+
+    def test_calculates_all_metric_deltas(self):
+        result = compare_summaries(self.base, self.tuned)
+
+        expected = {
+            "tool_sequence_accuracy_delta": 0.10,
+            "answer_check_accuracy_delta": 0.10,
+            "citation_compliance_rate_delta": -0.10,
+            "joint_success_rate_delta": 0.10,
+            "average_latency_seconds_delta": 2.0,
+            "max_peak_vram_gb_delta": 0.5,
+        }
+
+        self.assertEqual(set(result), set(expected))
+        for key, value in expected.items():
+            self.assertAlmostEqual(result[key], value)
+
+    def test_identical_summaries_produce_zero_deltas(self):
+        result = compare_summaries(self.base, self.base)
+
+        for value in result.values():
+            self.assertEqual(value, 0.0)
+
+    def test_missing_metric_raises_key_error(self):
+        incomplete = dict(self.tuned)
+        del incomplete["citation_compliance_rate"]
+
+        with self.assertRaises(KeyError):
+            compare_summaries(self.base, incomplete)
 
 
 if __name__ == "__main__":
