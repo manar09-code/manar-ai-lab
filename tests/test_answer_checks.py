@@ -100,6 +100,23 @@ class TestAnswerChecks(unittest.TestCase):
             "The knowledge base does not contain information about this."
         ))
 
+    def test_abstention_accepts_does_not_explicitly_mention(self):
+        self.assertTrue(is_abstention(
+            "The knowledge base does not explicitly mention the optimizer."
+        ))
+
+    def test_abstention_accepts_does_not_provide_explicit_information(self):
+        self.assertTrue(is_abstention(
+            "The knowledge base does not provide explicit information "
+            "about the number of GPUs."
+        ))
+
+    def test_new_data_accepts_new_unseen_data(self):
+        self.assertTrue(check_answer(
+            "The model performs poorly on new, unseen data.",
+            ["new data"],
+        ))
+
     def test_abstention_does_not_accept_a_normal_answer(self):
         self.assertFalse(is_abstention(
             "The capital of Tunisia is Tunis."
@@ -121,3 +138,19 @@ class TestAnswerChecks(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+def test_abstention_accepts_do_not_explicitly_mention():
+    answer = (
+        "The search results do not explicitly mention "
+        "the number of GPUs used."
+    )
+    assert is_abstention(answer)
+
+
+def test_abstention_accepts_requested_information_missing():
+    answer = (
+        "The internal knowledge base does not contain "
+        "the requested information."
+    )
+    assert is_abstention(answer)

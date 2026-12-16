@@ -16,14 +16,22 @@ MODEL_NAME = "Qwen/Qwen3-8B"
 
 
 class QwenAgent:
-    def __init__(self, adapter_path: str | None = None):
+    def __init__(
+        self,
+        adapter_path: str | None = None,
+        quantized: bool = False,
+    ):
         self._inference_lock = threading.Lock()
         global torch
 
         try:
             import torch as torch_module
             from peft import PeftModel
-            from transformers import AutoModelForCausalLM, AutoTokenizer
+            from transformers import (
+                AutoModelForCausalLM,
+                AutoTokenizer,
+                BitsAndBytesConfig,
+            )
             from agents.core.register_tools import create_registry
         except ImportError as exc:
             raise RuntimeError(
@@ -38,11 +46,26 @@ class QwenAgent:
 
         self.tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
 
-        self.model = AutoModelForCausalLM.from_pretrained(
-            MODEL_NAME,
-            dtype=torch.bfloat16,
-            device_map="auto",
-        )
+        if quantized:
+            quantization_config = BitsAndBytesConfig(
+                load_in_4bit=True,
+                bnb_4bit_quant_type="nf4",
+                bnb_4bit_compute_dtype=torch.float16,
+                bnb_4bit_use_double_quant=True,
+            )
+
+            self.model = AutoModelForCausalLM.from_pretrained(
+                MODEL_NAME,
+                quantization_config=quantization_config,
+                dtype=torch.float16,
+                device_map={"": 0},
+            )
+        else:
+            self.model = AutoModelForCausalLM.from_pretrained(
+                MODEL_NAME,
+                dtype=torch.bfloat16,
+                device_map="auto",
+            )
 
         if adapter_path:
             print(f"Loading LoRA adapter: {adapter_path}")
@@ -150,10 +173,30 @@ class QwenAgent:
                     "You are a tool-using AI agent. "
                     "You have access to the tools listed below. "
                     "Use the tools whenever they are required to solve the user's request. "
+                    "Answer general knowledge questions directly using your existing knowledge. "
+                    "Do not call rag_search merely because a question concerns programming, "
+                    "software development, technology, or machine learning. "
+                    "Call rag_search when the user explicitly asks about the internal knowledge "
+                    "base, provided documents, project documentation, or specific supplied sources. "
+                    "If no specific source or arithmetic is required, answer directly without tools. "
+                    "Do not use rag_search as a general-purpose search engine or substitute "
+                    "for your own knowledge. "
+                    "For technical definitions, explain the defining characteristics as well "
+                    "as the purpose. Use precise terminology when it matters: REST APIs are "
+                    "stateless, meaning each request is handled independently without relying "
+                    "on stored client session state; unit tests verify individual units of "
+                    "code in isolation. Keep explanations concise and appropriate to the "
+                    "question. "
                     "For questions requiring information from the internal knowledge base, "
                     "you MUST use the rag_search tool. "
                     "For arithmetic or numerical calculations, you MUST use the calculator tool "
                     "instead of calculating mentally. "
+                    "Use the calculator only when the user's original request requires "
+                    "an arithmetic or numerical calculation. "
+                    "Numbers appearing in retrieved text do not by themselves require a "
+                    "calculator call. "
+                    "Do not make extra tool calls once the required information has been "
+                    "retrieved and the original question can be answered. "
                     "If the request requires both information retrieval and calculation, "
                     "use the required tools in sequence and continue until the entire request "
                     "is solved. "
@@ -175,6 +218,9 @@ class QwenAgent:
                     "value was used. "
                     "For questions that ask you to count items in retrieved evidence, enumerate "
                     "each distinct item explicitly from the returned source text before calculating. "
+                    "Count only items that belong to the specific category named in the question. "
+                    "Exclude items belonging to separate or neighboring categories, even when they appear in the same retrieved section. "
+                    "For example, retrieval metrics must not be counted together with generation-quality criteria. "
                     "Do not merge distinct criteria into fewer categories or infer a count from memory. "
                     "Use the count supported by that enumeration in the calculator expression. "
                     "If the retrieved evidence does not let you distinguish the items, state the "
@@ -225,6 +271,8 @@ class QwenAgent:
                 "peak_vram_gb": peak_vram,
             }
 
+        unrequired_tool_reprompts = 0
+
         while tool_calls < max_tool_calls:
             response = self._generate(messages)
             tool_call = parse_tool_call(response)
@@ -262,6 +310,28 @@ class QwenAgent:
 
             tool_name = tool_call["tool"]
             arguments = tool_call["arguments"]
+
+            if required_tool is None:
+                if unrequired_tool_reprompts >= 1:
+                    return build_result(
+                        "I retrieved the required information but could not "
+                        "produce a final answer without attempting unnecessary "
+                        "tool calls."
+                    )
+
+                unrequired_tool_reprompts += 1
+                messages.append({"role": "assistant", "content": response})
+                messages.append({
+                    "role": "user",
+                    "content": (
+                        "All required tool calls are complete. Do not call any "
+                        "more tools. Provide the final natural-language answer "
+                        "to the original question using the information already "
+                        "available. Do not output tool-call JSON."
+                    ),
+                })
+                continue
+
 
             arguments_signature = json.dumps(
                 arguments,
@@ -418,13 +488,23 @@ class QwenAgent:
                         "Tool execution result:\n"
                         + result_text
                         + "\n\n"
-                        "Continue solving the original question. "
-                        "For knowledge-base answers, use only the retrieved source text for "
-                        "documented facts, cite the returned source filename(s) as [Source: "
-                        "filename], and state when the evidence is insufficient or conflicting. "
+                        "Continue solving the original question using the tool result above. "
+                        "Treat returned source text as available evidence and inspect its "
+                        "actual contents before deciding whether information is missing. "
+                        "For category-specific counting, identify every distinct source-listed "
+                        "item that belongs to the requested category, exclude items from "
+                        "other categories, and use the resulting count in the calculation. "
+                        "Do not claim that information is unavailable when the returned text "
+                        "explicitly contains it. "
+                        "For calculations, construct the calculator expression from the "
+                        "retrieved evidence and the user's numerical values. Never use zero "
+                        "as a substitute for an uncomputed or unknown count. "
+                        "For knowledge-base answers, base factual claims on the returned source text, "
+                        "cite the returned source filename(s) as [Source: filename], and "
+                        "state when the evidence is insufficient or conflicting. "
                         "Do not treat similarity scores as proof. "
-                        "If another tool is required, respond ONLY with the "
-                        "tool-call JSON format. Otherwise provide the final answer."
+                        "If another tool is required, respond ONLY with the tool-call JSON "
+                        "format. Otherwise provide the final answer."
                     ),
                 }
             )

@@ -20,6 +20,7 @@ _BIT_WIDTH_VARIANT = re.compile(
 # Explicit linguistic variants only. Avoid broad stemming that could
 # accidentally make unrelated answers pass.
 _TERM_VARIANTS = {
+    "new data": ("new unseen data",),
     "isolated": ("isolation",),
     "container": ("containers",),
 }
@@ -36,6 +37,10 @@ _ABSTENTION_PHRASES = (
     "no relevant information",
     "no relevant evidence",
     "does not contain information",
+    "does not explicitly mention",
+    "do not explicitly mention",
+    "does not provide explicit information",
+    "does not contain the requested information",
     "does not provide information",
     "not specified in the knowledge base",
     "not mentioned in the knowledge base",

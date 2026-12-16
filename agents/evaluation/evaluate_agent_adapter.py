@@ -11,6 +11,10 @@ import torch
 
 from agents.core.qwen_agent import MODEL_NAME, QwenAgent
 from agents.evaluation.answer_checks import check_answer
+from agents.evaluation.citation_checks import (
+    check_citations,
+    get_retrieved_sources,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -41,6 +45,18 @@ def parse_args() -> argparse.Namespace:
         default=0,
         help="Optional case limit for a quick smoke evaluation; 0 means all cases.",
     )
+    parser.add_argument(
+        "--case-id",
+        type=str,
+        default=None,
+        help="Evaluate only the case with this exact ID.",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=ROOT / "outputs" / "evaluation" / "agent-qlora-smoke-t4.json",
+        help="Path for the evaluation results JSON.",
+    )
     return parser.parse_args()
 
 
@@ -61,6 +77,10 @@ def summarize(name: str, records: list[dict]) -> dict:
             "tool_sequence_correct": sum(x["tool_sequence_correct"] for x in items),
             "answer_checks_passed": sum(x["answer_check_passed"] for x in items),
             "both_passed": sum(x["tool_sequence_correct"] and x["answer_check_passed"] for x in items),
+            "citation_checks_applicable": sum(x["citation_applicable"] for x in items),
+            "citation_checks_passed": sum(
+                x["citation_check_passed"] for x in items if x["citation_applicable"]
+            ),
         }
 
     return {
@@ -72,6 +92,22 @@ def summarize(name: str, records: list[dict]) -> dict:
             if records else 0.0
         ),
         "answer_checks_passed": sum(row["answer_check_passed"] for row in records),
+        "citation_checks_applicable": sum(
+            row["citation_applicable"] for row in records
+        ),
+        "citation_checks_passed": sum(
+            row["citation_check_passed"]
+            for row in records if row["citation_applicable"]
+        ),
+        "citation_compliance_rate": (
+            sum(
+                row["citation_check_passed"]
+                for row in records if row["citation_applicable"]
+            )
+            / sum(row["citation_applicable"] for row in records)
+            if any(row["citation_applicable"] for row in records)
+            else 0.0
+        ),
         "answer_check_accuracy": (
             sum(row["answer_check_passed"] for row in records) / len(records)
             if records else 0.0
@@ -101,7 +137,10 @@ def run_variant(
     print(f"EVALUATING: {variant}")
     print("=" * 80)
 
-    agent = QwenAgent(adapter_path=str(adapter_path) if adapter_path else None)
+    agent = QwenAgent(
+        adapter_path=str(adapter_path) if adapter_path else None,
+        quantized=True,
+    )
     records = []
 
     for index, case in enumerate(cases, start=1):
@@ -121,6 +160,16 @@ def run_variant(
             case["answer_terms"],
             expected_answer_type=case.get("expected_answer_type"),
         )
+        tool_history = result.get("tool_history") or []
+        citation_applicable = (
+            case.get("category") in {"rag_grounded", "multi_step"}
+            and bool(get_retrieved_sources(tool_history))
+        )
+        citation_ok = (
+            check_citations(result["answer"], tool_history)
+            if citation_applicable
+            else False
+        )
 
         record = {
             "id": case["id"],
@@ -132,8 +181,10 @@ def run_variant(
             "answer_terms": case["answer_terms"],
             "expected_answer_type": case.get("expected_answer_type"),
             "answer_check_passed": answer_ok,
+            "citation_applicable": citation_applicable,
+            "citation_check_passed": citation_ok,
             "tool_calls": result["tool_calls"],
-            "tool_history": result.get("tool_history"),
+            "tool_history": tool_history,
             "generation_time_seconds": round(result["generation_time_seconds"], 4),
             "wall_time_seconds": round(wall_seconds, 4),
             "peak_vram_gb": round(result["peak_vram_gb"], 3),
@@ -170,6 +221,11 @@ def main() -> None:
     with CASES_FILE.open("r", encoding="utf-8") as stream:
         cases = json.load(stream)
 
+    if args.case_id:
+        cases = [case for case in cases if case["id"] == args.case_id]
+        if not cases:
+            raise ValueError(f"Evaluation case not found: {args.case_id}")
+
     if args.limit:
         cases = cases[:args.limit]
     if not cases:
@@ -202,6 +258,9 @@ def main() -> None:
             "answer_check_accuracy_delta": (
                 tuned["answer_check_accuracy"] - base["answer_check_accuracy"]
             ),
+            "citation_compliance_rate_delta": (
+                tuned["citation_compliance_rate"] - base["citation_compliance_rate"]
+            ),
             "joint_success_rate_delta": (
                 tuned["joint_success_rate"] - base["joint_success_rate"]
             ),
@@ -228,12 +287,12 @@ def main() -> None:
         "variants": variants,
     }
 
-    OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_FILE.write_text(
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(
         json.dumps(output, indent=2, ensure_ascii=False),
         encoding="utf-8",
     )
-    print(f"\nResults saved to: {OUTPUT_FILE}")
+    print(f"\nResults saved to: {args.output}")
 
 
 if __name__ == "__main__":

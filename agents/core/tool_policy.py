@@ -2,7 +2,7 @@ import re
 
 
 EXPLICIT_CALCULATION = re.compile(
-    r"\b(?:calculat\w*|comput\w*|multiply|multiplied|multiplying|"
+    r"\b(?:calculat\w*|multiply|multiplied|multiplying|"
     r"divide|divided|dividing|subtract\w*|sum)\b|"
     r"\badd(?:ed)?\s+[-+]?\d+(?:\.\d+)?\s+(?:and|to)\s+"
     r"[-+]?\d+(?:\.\d+)?\b|"

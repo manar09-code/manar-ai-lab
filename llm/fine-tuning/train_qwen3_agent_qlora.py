@@ -8,6 +8,7 @@ from datasets import load_dataset
 from peft import LoraConfig
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, set_seed
 from trl import SFTConfig, SFTTrainer
+from trl.chat_template_utils import get_training_chat_template
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -98,8 +99,6 @@ def main() -> None:
         raise RuntimeError(
             "CUDA is not available. Start the NVIDIA L40S instance before training."
         )
-    if not torch.cuda.is_bf16_supported():
-        raise RuntimeError("The selected GPU/runtime does not support BF16.")
 
     validate_data_files()
     train_dataset, validation_dataset = load_splits()
@@ -119,6 +118,13 @@ def main() -> None:
     print(f"Mode: {'2-step smoke test' if args.smoke_test else 'full training'}")
 
     tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+
+    training_template = get_training_chat_template(tokenizer)
+    if training_template is None:
+        raise RuntimeError("Could not create a training-compatible chat template.")
+    tokenizer.chat_template = training_template
+    print("Training-compatible chat template applied.")
+
     if tokenizer.eos_token is None:
         raise ValueError("The tokenizer must define an EOS token.")
     if tokenizer.pad_token is None:
@@ -127,7 +133,7 @@ def main() -> None:
     quantization_config = BitsAndBytesConfig(
         load_in_4bit=True,
         bnb_4bit_quant_type="nf4",
-        bnb_4bit_compute_dtype=torch.bfloat16,
+        bnb_4bit_compute_dtype=torch.float16,
         bnb_4bit_use_double_quant=True,
     )
 
@@ -136,8 +142,8 @@ def main() -> None:
     model = AutoModelForCausalLM.from_pretrained(
         MODEL_NAME,
         quantization_config=quantization_config,
-        dtype=torch.bfloat16,
-        device_map="auto",
+        dtype=torch.float16,
+        device_map={"": 0},
     )
     model.config.use_cache = False
     print(f"Model load seconds: {time.perf_counter() - model_load_start:.2f}")
@@ -159,13 +165,14 @@ def main() -> None:
         per_device_train_batch_size=1,
         per_device_eval_batch_size=1,
         gradient_accumulation_steps=8,
-        learning_rate=5e-5,
+        learning_rate=1e-5,
         logging_steps=1 if args.smoke_test else 5,
         eval_strategy="no" if args.smoke_test else "epoch",
         save_strategy="no" if args.smoke_test else "epoch",
-        bf16=True,
+        bf16=False,
+        fp16=True,
         gradient_checkpointing=True,
-        optim="paged_adamw_8bit",
+        optim="adamw_torch",
         report_to="none",
         max_length=args.max_length,
         assistant_only_loss=True,
@@ -214,7 +221,7 @@ def main() -> None:
             "dropout": 0.05,
             "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj"],
         },
-        "quantization": "4-bit NF4, double quantization, BF16 compute",
+        "quantization": "4-bit NF4, double quantization, FP16 compute",
         "training_seconds": round(training_seconds, 2),
         "peak_vram_gb": round(peak_vram_gb, 2),
         "train_metrics": train_result.metrics,

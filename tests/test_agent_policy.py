@@ -77,6 +77,31 @@ class TestAgentPolicy(unittest.TestCase):
         self.assertEqual(result["tool_history"][1]["result"], 16)
         self.assertEqual(result["answer"], "Final answer: 16.")
 
+    def test_rejects_unrequired_tool_after_rag_completion(self):
+        agent = FakeAgent([
+            '{"tool":"rag_search","arguments":{"query":"QLoRA precision"}}',
+            '{"tool":"calculator","arguments":{"expression":"4+4"}}',
+            "QLoRA uses 4-bit NF4 quantization and BF16 compute precision. "
+            "[Source: guide.md]",
+        ])
+
+        result = agent.run(
+            "According to the internal knowledge base, "
+            "what quantization and compute precision are used?"
+        )
+
+        self.assertEqual(
+            [name for name, _ in agent.registry.calls],
+            ["rag_search"],
+        )
+        self.assertEqual(result["tool_calls"], 1)
+        self.assertEqual(
+            [item["tool"] for item in result["tool_history"]],
+            ["rag_search"],
+        )
+        self.assertIn("BF16", result["answer"])
+        self.assertIn("[Source: guide.md]", result["answer"])
+
     def test_rag_execution_error_abstains_without_calculator(self):
         agent = FakeAgent([
             '{"tool":"rag_search","arguments":{"query":"missing criterion"}}',
