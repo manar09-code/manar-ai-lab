@@ -5,9 +5,33 @@ from agents.evaluation.answer_checks import (
     is_abstention,
     normalize_answer,
 )
+from agents.evaluation.answer_checks import (
+    _contains_numeric_value,
+    _contains_phrase,
+)
 
 
 class TestAnswerChecks(unittest.TestCase):
+    def test_normalize_answer_rejects_non_string(self):
+        self.assertEqual(normalize_answer(None), "")
+        self.assertEqual(normalize_answer(123), "")
+
+    def test_phrase_match_rejects_empty_phrase(self):
+        self.assertFalse(_contains_phrase("some answer", ""))
+
+    def test_numeric_match_rejects_invalid_expected_value(self):
+        self.assertFalse(_contains_numeric_value("The result is 12.", "not-a-number"))
+
+    def test_empty_expected_term_does_not_match(self):
+        self.assertFalse(check_answer("Some answer", ["   "]))
+
+    def test_empty_answer_is_not_an_abstention(self):
+        self.assertFalse(is_abstention(""))
+        self.assertFalse(is_abstention("   "))
+
+    def test_non_list_expected_terms_are_rejected(self):
+        self.assertFalse(check_answer("Some answer", "answer"))
+
     def test_bit_width_accepts_hyphen_and_plural_variants(self):
         self.assertTrue(check_answer(
             "The setup uses 4 bits. The result is 16.",

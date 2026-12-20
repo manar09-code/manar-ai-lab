@@ -1,0 +1,17 @@
+flowchart TD
+    Client[Client] --> API[FastAPI]
+    API --> Auth[Authentication and Request Validation]
+    Auth --> Agent[Qwen Agent]
+    Agent --> Policy[Tool Policy and Registry]
+    Policy --> Calculator[Calculator Tool]
+    Policy --> RAG[RAG Search Tool]
+    RAG --> Retriever[Retriever]
+    Retriever --> Embeddings[Sentence Transformer]
+    Retriever --> Index[FAISS Index]
+    RAG --> Evidence[Evidence Validation]
+    Evidence --> Agent
+    Agent --> Citation[Citation Safeguard]
+    Citation --> API
+    API --> Client
+    Agent --> Model[Qwen3-8B]
+    Model --> Agent

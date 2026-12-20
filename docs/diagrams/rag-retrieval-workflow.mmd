@@ -1,0 +1,18 @@
+flowchart TD
+    Query[Original Query] --> Semantic[Initial Semantic Search]
+    Semantic --> Filter[Apply Query-Aware Evidence Filter]
+    Filter --> Found{Evidence Found?}
+    Found -->|Yes| Return[Return Ranked Results]
+    Found -->|No| ExpandCheck{Recognized RAG Query?}
+    ExpandCheck -->|Yes| Expand[Expand Query]
+    ExpandCheck -->|No| Fallback
+    Expand --> ExpandedSearch[Expanded Semantic Search]
+    ExpandedSearch --> ExpandedFilter[Apply Evidence Filter Using Original Query]
+    ExpandedFilter --> ExpandedFound{Evidence Found?}
+    ExpandedFound -->|Yes| Return
+    ExpandedFound -->|No| Fallback[Run Keyword Fallback]
+    Fallback --> Lexical[Match at Least 3 Terms and 50% Coverage]
+    Lexical --> FinalFilter[Apply Query-Aware Evidence Filter]
+    FinalFilter --> FinalFound{Evidence Found?}
+    FinalFound -->|Yes| Return
+    FinalFound -->|No| Empty[Return Empty Results]

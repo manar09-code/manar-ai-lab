@@ -169,6 +169,19 @@ class TestRagSearchTool(unittest.TestCase):
         finally:
             rag_search._retriever = previous_retriever
 
+    def test_rejects_non_list_retriever_results(self):
+        class InvalidRetriever:
+            def retrieve(self, query, top_k=3):
+                return {"unexpected": "dictionary"}
+
+        rag_search._retriever = InvalidRetriever()
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "Retriever must return a list of evidence records",
+        ):
+            rag_search.search_knowledge_base("test query")
+
     def test_no_results_returns_explicit_not_found_payload(self):
         class EmptyRetriever:
             def retrieve(self, query, top_k=3):

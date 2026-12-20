@@ -8,6 +8,11 @@ from agents.core.tool_policy import (
 
 
 class TestCalculatorPolicy(unittest.TestCase):
+    def test_non_string_input_does_not_require_calculator(self):
+        for question in (None, 123, [], {}):
+            with self.subTest(question=question):
+                self.assertFalse(question_requires_calculator(question))
+
     def test_square_after_retrieval(self):
         self.assertTrue(
             question_requires_calculator(
@@ -87,6 +92,11 @@ class TestCalculatorPolicy(unittest.TestCase):
         self.assertFalse(
             question_requires_calculator("What is QLoRA and why is it useful?")
         )
+
+    def test_non_string_input_does_not_require_rag(self):
+        for question in (None, 123, [], {}):
+            with self.subTest(question=question):
+                self.assertFalse(question_requires_rag(question))
 
     def test_internal_knowledge_base_requires_rag(self):
         self.assertTrue(

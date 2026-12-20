@@ -10,6 +10,10 @@ except ImportError:
 from agents.core.rag_evidence import validate_evidence_records
 from agents.core.protocol import format_tool_result, parse_tool_call
 from agents.core.tool_policy import required_tool_sequence
+from agents.evaluation.citation_checks import (
+    check_citations,
+    get_retrieved_sources,
+)
 
 
 MODEL_NAME = "Qwen/Qwen3-8B"
@@ -256,6 +260,19 @@ class QwenAgent:
         max_policy_reprompts = 2
 
         def build_result(answer):
+            retrieved_sources = get_retrieved_sources(tool_history)
+
+            if (
+                isinstance(answer, str)
+                and retrieved_sources
+                and not check_citations(answer, tool_history)
+            ):
+                source_references = ", ".join(
+                    f"[Source: {source}]"
+                    for source in retrieved_sources
+                )
+                answer = f"{answer.rstrip()}\n\nSources: {source_references}"
+
             elapsed = time.perf_counter() - start_time
             peak_vram = (
                 torch.cuda.max_memory_allocated() / (1024 ** 3)
@@ -471,14 +488,7 @@ class QwenAgent:
                     else 0.0
                 )
 
-                return {
-                    "answer": final_response,
-                    "tool_used": tool_history[-1]["tool"],
-                    "tool_calls": tool_calls,
-                    "tool_history": tool_history,
-                    "generation_time_seconds": elapsed,
-                    "peak_vram_gb": peak_vram,
-                }
+                return build_result(final_response)
 
             messages.append(
                 {

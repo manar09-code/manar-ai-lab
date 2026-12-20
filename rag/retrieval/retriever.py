@@ -60,6 +60,58 @@ def expand_rag_query(query: str) -> str | None:
     return None
 
 
+
+def has_sufficient_query_evidence(query: str, results: list[dict]) -> list[dict]:
+    """Reject passages that lack the evidence type requested by the query."""
+    normalized_query = query.casefold()
+
+    optimizer_question = bool(
+        re.search(r"\boptimizers?\b", normalized_query)
+    )
+    gpu_training_count_question = bool(
+        re.search(r"\bhow many\b", normalized_query)
+        and re.search(r"\bgpus?\b", normalized_query)
+        and re.search(r"\btrain(?:ed|ing)?\b", normalized_query)
+    )
+
+    if not optimizer_question and not gpu_training_count_question:
+        return results
+
+    optimizer_names = re.compile(
+        r"\b(?:adamw?|sgd|adafactor|lion|lamb|rmsprop|adagrad|"
+        r"adadelta|nadam|ftrl)\b",
+        re.IGNORECASE,
+    )
+    gpu_count = re.compile(
+        r"\b\d[\d,]*\s+(?:nvidia\s+)?gpus?\b",
+        re.IGNORECASE,
+    )
+    training_context = re.compile(
+        r"\b(?:train|trained|training|pretrain|pretrained|pretraining)\b",
+        re.IGNORECASE,
+    )
+
+    filtered = []
+
+    for result in results:
+        text = result.get("text", "")
+
+        if optimizer_question and not optimizer_names.search(text):
+            continue
+
+        if gpu_training_count_question:
+            if not gpu_count.search(text) or not training_context.search(text):
+                continue
+
+        filtered.append(result.copy())
+
+    for rank, result in enumerate(filtered, start=1):
+        result["rank"] = rank
+
+    return filtered
+
+
+
 class Retriever:
     def __init__(
         self,
@@ -194,6 +246,7 @@ class Retriever:
             raise ValueError("similarity_threshold must be between -1.0 and 1.0")
 
         results = self._retrieve_once(query.strip(), top_k, similarity_threshold)
+        results = has_sufficient_query_evidence(query, results)
         if results:
             return results
 
@@ -204,6 +257,9 @@ class Retriever:
                 expanded_query,
                 top_k,
                 similarity_threshold,
+            )
+            expanded_results = has_sufficient_query_evidence(
+                query, expanded_results
             )
             if expanded_results:
                 return expanded_results
@@ -219,11 +275,12 @@ class Retriever:
             )
         )
 
-        return self._retrieve_keyword_fallback(
+        fallback_results = self._retrieve_keyword_fallback(
             query.strip(),
             top_k,
             fallback_threshold,
         )
+        return has_sufficient_query_evidence(query, fallback_results)
 
 
 def main() -> None:

@@ -1,0 +1,65 @@
+{
+  "phase": 3,
+  "title": "Evaluation Benchmark and Reliability",
+  "generated_at_utc": "2026-12-20T14:00:47.612447+00:00",
+  "benchmark": {
+    "total_cases": 30,
+    "categories": {
+      "direct_answer": 6,
+      "calculator": 6,
+      "rag_grounded": 6,
+      "rag_unknown": 4,
+      "multi_step": 8
+    },
+    "base_case_count": 30,
+    "adapter_case_count": 30
+  },
+  "base_model": {
+    "tool_sequence_accuracy": 1.0,
+    "answer_check_accuracy": 1.0,
+    "joint_success_rate": 1.0,
+    "average_latency_seconds": 12.93258,
+    "median_latency_seconds": 10.402750000000001,
+    "max_peak_vram_gb": 7.258,
+    "citation_checks_applicable": 14,
+    "citation_checks_passed": 9,
+    "citation_compliance_rate": 0.6428571428571429,
+    "grounded_counting_successes": 8,
+    "grounded_counting_cases": 8,
+    "grounded_counting_success_rate": 1.0
+  },
+  "qlora_adapter": {
+    "tool_sequence_accuracy": 1.0,
+    "answer_check_accuracy": 1.0,
+    "joint_success_rate": 1.0,
+    "average_latency_seconds": 16.16421666666667,
+    "median_latency_seconds": 13.73,
+    "max_peak_vram_gb": 7.288,
+    "citation_checks_applicable": 14,
+    "citation_checks_passed": 8,
+    "citation_compliance_rate": 0.5714285714285714,
+    "grounded_counting_successes": 8,
+    "grounded_counting_cases": 8,
+    "grounded_counting_success_rate": 1.0
+  },
+  "completed_work": [
+    "Audited the 30-case benchmark structure and category coverage.",
+    "Verified all 30 cases exist in both saved model evaluation results.",
+    "Compared tool-sequence, answer-check and joint success metrics.",
+    "Added and tested runtime citation safeguard.",
+    "Added citation compliance auditing for saved evaluation results.",
+    "Corrected exponent notation equivalence in grounded-counting evaluation.",
+    "Verified all eight multi-step cases for both variants.",
+    "Ran the full regression suite: 189 tests passed."
+  ],
+  "limitations": [
+    "Answer checks are heuristic and do not establish semantic correctness.",
+    "Citation compliance checks source filename presence, not claim-level entailment.",
+    "Historical saved benchmark answers predate the runtime citation safeguard; citation audit scores do not measure its effect.",
+    "Only 14 cases were applicable to citation auditing.",
+    "The saved benchmark results represent one recorded evaluation run, not repeated statistical trials.",
+    "Grounded-counting checks validate recorded evidence, tool execution and outputs, not hidden model reasoning.",
+    "No new model inference was performed during Phase 3 finalization."
+  ],
+  "phase_status": "offline evaluation and regression complete; limitations documented"
+}
