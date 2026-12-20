@@ -184,5 +184,117 @@ class TestRAGRetrieval(unittest.TestCase):
         self.assertEqual(ranks, list(range(1, len(ranks) + 1)))
 
 
+    def test_optimizer_question_rejects_passage_without_optimizer_evidence(self):
+        passage = {
+            "source": "llm_inference.md",
+            "chunk_id": 0,
+            "score": 0.45,
+            "rank": 1,
+            "text": (
+                "Qwen3-8B inference runs on an NVIDIA GPU using BF16 precision."
+            ),
+        }
+
+        with patch.object(self.retriever, "_retrieve_once", return_value=[passage]):
+            results = self.retriever.retrieve(
+                "Which optimizer was used for original Qwen3 pretraining?"
+            )
+
+        self.assertEqual(results, [])
+
+    def test_optimizer_question_accepts_named_optimizer_evidence(self):
+        passage = {
+            "source": "training.md",
+            "chunk_id": 0,
+            "score": 0.45,
+            "rank": 1,
+            "text": "The model was trained using the AdamW optimizer.",
+        }
+
+        with patch.object(self.retriever, "_retrieve_once", return_value=[passage]):
+            results = self.retriever.retrieve(
+                "Which optimizer was used for original Qwen3 pretraining?"
+            )
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["source"], "training.md")
+
+    def test_gpu_training_count_question_rejects_generic_gpu_mention(self):
+        passage = {
+            "source": "llm_inference.md",
+            "chunk_id": 0,
+            "score": 0.45,
+            "rank": 1,
+            "text": (
+                "Qwen3-8B inference runs on an NVIDIA GPU using BF16 precision."
+            ),
+        }
+
+        with patch.object(self.retriever, "_retrieve_once", return_value=[passage]):
+            results = self.retriever.retrieve(
+                "How many GPUs trained the original Qwen3 model?"
+            )
+
+        self.assertEqual(results, [])
+
+    def test_gpu_training_count_question_accepts_explicit_training_count(self):
+        passage = {
+            "source": "training.md",
+            "chunk_id": 0,
+            "score": 0.45,
+            "rank": 1,
+            "text": (
+                "The original Qwen3 model was trained using 1024 GPUs."
+            ),
+        }
+
+        with patch.object(self.retriever, "_retrieve_once", return_value=[passage]):
+            results = self.retriever.retrieve(
+                "How many GPUs trained the original Qwen3 model?"
+            )
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["source"], "training.md")
+
+
+    def test_retrieve_once_skips_invalid_faiss_index(self):
+        import numpy as np
+
+        retriever = Retriever.__new__(Retriever)
+
+        class FakeModel:
+            def encode(self, *args, **kwargs):
+                return np.array([[0.1, 0.2]], dtype="float32")
+
+        class FakeIndex:
+            ntotal = 2
+
+            def search(self, query_embedding, k):
+                return (
+                    np.array([[0.9, 0.8]], dtype="float32"),
+                    np.array([[0, -1]], dtype="int64"),
+                )
+
+        retriever.model = FakeModel()
+        retriever.index = FakeIndex()
+        retriever.metadata = [
+            {
+                "source": "valid.md",
+                "chunk_id": 0,
+                "text": "Valid evidence.",
+            }
+        ]
+
+        results = retriever._retrieve_once(
+            "test query",
+            top_k=2,
+            similarity_threshold=0.30,
+        )
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["source"], "valid.md")
+        self.assertEqual(results[0]["rank"], 1)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -4,8 +4,9 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 
 from agents.core.protocol import parse_tool_call
+from agents.core.rag_evidence import validate_evidence_records
 from agents.core.qwen_agent import QwenAgent
-from agents.core.tool_registry import ToolRegistry
+from agents.core.tool_registry import Tool, ToolRegistry
 from agents.tools.calculator import calculate
 
 
@@ -92,6 +93,48 @@ class TestProtocol(unittest.TestCase):
         self.assertIsNone(parse_tool_call("not a tool call"))
 
 
+    def test_rejects_empty_and_malformed_json_payloads(self):
+        invalid_inputs = [
+            "",
+            "   ",
+            "{invalid json}",
+            "[]",
+            '{"arguments":{"expression":"4*4"}}',
+            '{"tool":123,"arguments":{"expression":"4*4"}}',
+            '{"tool":"calculator","arguments":"4*4"}',
+        ]
+
+        for raw_input in invalid_inputs:
+            with self.subTest(raw_input=raw_input):
+                self.assertIsNone(parse_tool_call(raw_input))
+
+
+class TestRagEvidence(unittest.TestCase):
+    def test_rejects_non_list_evidence_records(self):
+        for records in (None, {}, "evidence", ()):
+            with self.subTest(records=records):
+                with self.assertRaisesRegex(
+                    ValueError,
+                    "must return a list",
+                ):
+                    validate_evidence_records(records)
+
+    def test_rejects_integer_score_that_cannot_convert_to_float(self):
+        record = {
+            "rank": 1,
+            "score": 10 ** 10000,
+            "source": "guide.md",
+            "chunk_id": 0,
+            "text": "Valid evidence text.",
+        }
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "invalid similarity score",
+        ):
+            validate_evidence_records([record])
+
+
 class TestCalculator(unittest.TestCase):
     def test_calculation(self):
         self.assertEqual(calculate("12 * 5"), 60)
@@ -102,6 +145,28 @@ class TestCalculator(unittest.TestCase):
 
 
 class TestToolRegistry(unittest.TestCase):
+    def test_successful_tool_execution(self):
+        result = self.registry.execute(
+            "calculator",
+            expression="2 + 2",
+        )
+        self.assertEqual(result, 4)
+
+    def test_rejects_duplicate_tool_registration(self):
+        calculator = self.registry.get("calculator")
+        with self.assertRaisesRegex(ValueError, "already registered"):
+            self.registry.register(calculator)
+
+    def test_lists_registered_tools(self):
+        tools = self.registry.list_tools()
+        names = [tool.name for tool in tools]
+        self.assertIn("calculator", names)
+        self.assertIn("rag_search", names)
+
+    def test_rejects_non_string_argument(self):
+        with self.assertRaisesRegex(TypeError, "must be a string"):
+            self.registry.execute("calculator", expression=123)
+
     def setUp(self):
         from agents.core.register_tools import create_registry
 

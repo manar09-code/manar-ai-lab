@@ -107,6 +107,40 @@ class GroundedCountingEvaluationTests(unittest.TestCase):
         self.assertFalse(scored["checks"]["supporting_evidence"])
         self.assertFalse(scored["grounded_success"])
 
+    def test_caret_exponent_matches_double_asterisk(self):
+        record = make_record(
+            case_id="multi_01",
+            source="lora_qlora.md",
+            text=(
+                "QLoRA uses 4-bit quantization with NF4."
+            ),
+            expression="4^2",
+            result=16,
+            answer="The final answer is 16.",
+        )
+
+        scored = evaluate_record(record, EXPECTATIONS["multi_01"])
+
+        self.assertTrue(scored["checks"]["calculator_expression"])
+        self.assertTrue(scored["checks"]["calculator_result"])
+
+    def test_double_asterisk_matches_caret_exponent(self):
+        expectation = dict(EXPECTATIONS["multi_01"])
+        expectation["expression"] = "4^2"
+
+        record = make_record(
+            case_id="multi_01",
+            source="lora_qlora.md",
+            text="QLoRA uses 4-bit quantization with NF4.",
+            expression="4 ** 2",
+            result=16,
+            answer="The final answer is 16.",
+        )
+
+        scored = evaluate_record(record, expectation)
+
+        self.assertTrue(scored["checks"]["calculator_expression"])
+
     def test_wrong_calculator_expression_fails(self):
         scored = evaluate_record(
             make_record(expression="2 * 5"),

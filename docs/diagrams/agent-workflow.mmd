@@ -1,0 +1,16 @@
+flowchart TD
+    Start[Receive Original Question] --> Policy[Infer Required Tool Sequence]
+    Policy --> NeedRAG{RAG Required?}
+    NeedRAG -->|Yes| Search[Call rag_search]
+    NeedRAG -->|No| NeedCalc{Calculator Required?}
+    Search --> Validate{RAG Payload and Evidence Valid?}
+    Validate -->|No| Refuse[Return Insufficient-Evidence Response]
+    Validate -->|Yes| Found{Evidence Found?}
+    Found -->|No| Refuse
+    Found -->|Yes| NeedCalc
+    NeedCalc -->|Yes| Calculate[Call Calculator]
+    NeedCalc -->|No| Answer[Generate Final Answer]
+    Calculate --> Answer
+    Answer --> Citation[Apply Citation Safeguard]
+    Citation --> Result[Return Agent Result]
+    Refuse --> Result

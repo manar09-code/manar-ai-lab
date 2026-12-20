@@ -37,6 +37,12 @@ FastAPI gateway ── API-key authentication
                              FAISS index
 ```
 
+## Documentation
+
+- [System Architecture](docs/architecture.md): components, workflows, API, RAG, and evaluation.
+- [Setup and Usage](docs/setup-and-usage.md): installation, configuration, RAG preparation, and API commands.
+- [Demo Guide](docs/demo-guide.md): reproducible examples for generation, calculator, RAG, and multi-step tool use.
+- [Experiment Reports](docs/experiments/): implementation decisions, results, and limitations.
 ## Technology stack
 
 | Area | Technologies |
@@ -54,8 +60,10 @@ FastAPI gateway ── API-key authentication
 ```text
 agents/                 Agent runtime, tools, policies, evaluation cases
 api/                    FastAPI routes, request schemas, authentication
-docs/experiments/       Experiment plans, results, decisions and limitations
-llm/evaluation/         Model and adapter evaluation scripts
+docs/                    Architecture, setup, demo guides and diagrams
+docs/diagrams/           Mermaid system and workflow diagrams
+docs/experiments/        Experiment plans, results, decisions and limitations
+llm/evaluation/          Model and adapter evaluation scripts
 llm/fine-tuning/        LoRA/QLoRA training scripts and datasets
 llm/inference/          Inference entry point
 rag/data/               Source Markdown knowledge base and chunk builder
@@ -95,7 +103,7 @@ These commands create `rag/data/chunks.json`, `rag/embeddings/faiss.index`, and 
 python -m unittest discover -s tests -v
 ```
 
-**Latest local verification (2026-12-12): 162 tests passed.** The suite covers agent orchestration, API lifecycle and authentication, adapter configuration, calculator behaviour, RAG retrieval, evidence handling, and tool policies. Tests do not run Qwen3-8B inference or establish adapter performance.
+**Latest recorded regression verification (2026-12-20): 216 tests passed, 0 failed.** The suite covers agent orchestration, API lifecycle and authentication, adapter configuration, calculator behaviour, RAG retrieval, evidence handling, and tool policies. Tests do not run Qwen3-8B inference or establish adapter performance.
 
 ## Run the API
 

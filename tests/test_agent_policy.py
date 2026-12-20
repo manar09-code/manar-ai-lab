@@ -50,6 +50,20 @@ class FakeAgent(QwenAgent):
 
 
 class TestAgentPolicy(unittest.TestCase):
+    def test_adds_retrieved_source_when_model_omits_citation(self):
+        agent = FakeAgent([
+            '{"tool":"rag_search","arguments":{"query":"QLoRA bit width"}}',
+            "QLoRA uses 4-bit NF4 quantization.",
+        ])
+
+        result = agent.run(
+            "According to the internal knowledge base, "
+            "how many bits does QLoRA use?"
+        )
+
+        self.assertIn("QLoRA uses 4-bit NF4 quantization.", result["answer"])
+        self.assertIn("[Source: guide.md]", result["answer"])
+
     def test_enforces_rag_then_calculator(self):
         agent = FakeAgent([
             "The answer is 16.",
@@ -75,7 +89,8 @@ class TestAgentPolicy(unittest.TestCase):
             ["rag_search", "calculator"],
         )
         self.assertEqual(result["tool_history"][1]["result"], 16)
-        self.assertEqual(result["answer"], "Final answer: 16.")
+        self.assertIn("Final answer: 16.", result["answer"])
+        self.assertIn("[Source: guide.md]", result["answer"])
 
     def test_rejects_unrequired_tool_after_rag_completion(self):
         agent = FakeAgent([
@@ -101,6 +116,31 @@ class TestAgentPolicy(unittest.TestCase):
         )
         self.assertIn("BF16", result["answer"])
         self.assertIn("[Source: guide.md]", result["answer"])
+
+    def test_stops_after_repeated_unrequired_tool_reprompt(self):
+        agent = FakeAgent([
+            '{"tool":"rag_search","arguments":{"query":"QLoRA precision"}}',
+            '{"tool":"calculator","arguments":{"expression":"4+4"}}',
+            '{"tool":"calculator","arguments":{"expression":"5+5"}}',
+        ])
+
+        result = agent.run(
+            "According to the internal knowledge base, "
+            "what quantization and compute precision are used?"
+        )
+
+        self.assertEqual(
+            [name for name, _ in agent.registry.calls],
+            ["rag_search"],
+        )
+        self.assertEqual(result["tool_calls"], 1)
+        self.assertEqual(
+            [item["tool"] for item in result["tool_history"]],
+            ["rag_search"],
+        )
+        self.assertIn("could not", result["answer"].lower())
+        self.assertIn("unnecessary", result["answer"].lower())
+
 
     def test_rag_execution_error_abstains_without_calculator(self):
         agent = FakeAgent([
@@ -430,6 +470,47 @@ class TestAgentPolicy(unittest.TestCase):
 
         self.assertEqual(result["tool_calls"], 0)
         self.assertEqual(agent.registry.calls, [])
+
+
+    def test_rejects_malformed_or_contradictory_rag_payloads(self):
+        valid_evidence = [{
+            "rank": 1,
+            "score": 0.82,
+            "source": "guide.md",
+            "chunk_id": 7,
+            "text": "Three criteria are listed.",
+        }]
+
+        invalid_payloads = [
+            {
+                "found": "yes",
+                "results": [],
+            },
+            {
+                "found": False,
+                "results": valid_evidence,
+            },
+        ]
+
+        for payload in invalid_payloads:
+            with self.subTest(payload=payload):
+                agent = FakeAgent([
+                    '{"tool":"rag_search","arguments":{"query":"criteria"}}',
+                ])
+                agent.registry = FakeRegistry(rag_result=payload)
+
+                result = agent.run(
+                    "According to the internal knowledge base, how many "
+                    "criteria are listed? Multiply the count by 5."
+                )
+
+                self.assertEqual(result["tool_calls"], 1)
+                self.assertEqual(
+                    [name for name, _ in agent.registry.calls],
+                    ["rag_search"],
+                )
+                self.assertIn("malformed", result["answer"].lower())
+                self.assertIn("won't calculate", result["answer"].lower())
 
 
 if __name__ == "__main__":

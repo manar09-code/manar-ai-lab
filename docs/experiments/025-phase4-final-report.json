@@ -1,0 +1,32 @@
+{
+  "phase": 4,
+  "title": "RAG Retrieval and Evidence Filtering",
+  "benchmark": {
+    "total_cases": 22,
+    "answerable_cases": 17,
+    "insufficient_evidence_cases": 5,
+    "source_hits": 17,
+    "source_hit_rate": 1.0,
+    "mean_reciprocal_rank": 1.0,
+    "unknown_queries_with_results": 0,
+    "unknown_query_retrieval_rate": 0.0,
+    "top_k": 3,
+    "similarity_threshold": 0.3,
+    "keyword_fallback_min_cosine_score": 0.18
+  },
+  "implementation": [
+    "Added question-aware evidence filtering for optimizer questions.",
+    "Added question-aware evidence filtering for GPU training-count questions.",
+    "Applied filtering to semantic, expanded-query, and keyword-fallback retrieval.",
+    "Preserved the existing global similarity threshold and keyword fallback behavior."
+  ],
+  "regression_tests": {
+    "passed": 193,
+    "failed": 0
+  },
+  "limitations": [
+    "Evidence filtering uses targeted lexical heuristics, not general semantic verification.",
+    "The benchmark contains only five insufficient-evidence cases.",
+    "Retrieval metrics do not establish final answer correctness."
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "phase": 5,
+  "title": "Final Testing, Bug Fixes, and Regression",
+  "regression": {
+    "tests_passed": 216,
+    "tests_failed": 0,
+    "runtime_seconds": 3.616,
+    "status": "passed"
+  },
+  "coverage": {
+    "total_statements": 1218,
+    "uncovered_statements": 547,
+    "overall_percent": 55,
+    "modules_at_100_percent": [
+      "agents/core/rag_evidence.py",
+      "agents/core/tool_policy.py",
+      "agents/core/tool_registry.py",
+      "agents/tools/rag_search.py",
+      "agents/evaluation/citation_checks.py"
+    ],
+    "selected_module_coverage": {
+      "agents/core/qwen_agent.py": 72,
+      "agents/evaluation/answer_checks.py": 97,
+      "rag/retrieval/retriever.py": 89,
+      "agents/tools/calculator.py": 92
+    }
+  },
+  "improvements": [
+    "Added tests for malformed and contradictory RAG payloads.",
+    "Added tests for repeated unnecessary tool calls.",
+    "Expanded calculator input validation and arithmetic tests.",
+    "Expanded RAG search and evidence validation tests.",
+    "Expanded tool policy and tool registry tests.",
+    "Expanded answer-checking edge-case tests.",
+    "Added coverage for invalid FAISS search indices."
+  ],
+  "limitations": [
+    "Overall coverage includes standalone scripts that are not exercised by unit tests.",
+    "Model initialization and hardware-dependent paths are not fully covered.",
+    "Some remaining defensive branches are unreachable under validated inputs.",
+    "Coverage measures execution, not correctness or semantic reliability."
+  ],
+  "conclusion": "The final regression completed successfully with 216 passing tests and no failures. Testing was expanded across agent policy, evidence validation, tool execution, calculator behavior, answer checking, and retrieval. Overall coverage reached 55%, with several critical core modules achieving 100%. Remaining uncovered code is largely standalone, hardware-dependent, or defensive."
+}

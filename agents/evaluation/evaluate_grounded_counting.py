@@ -160,10 +160,14 @@ def evaluate_record(record, expectation):
     calc = successful_calculations[-1] if successful_calculations else None
 
     actual_expression = str((calc or {}).get("arguments", {}).get("expression", ""))
-    expression_normalized = re.sub(r"\s+", "", actual_expression)
+    # Match calculator.calculate(): caret and double-asterisk both
+    # represent exponentiation in this project.
+    expression_normalized = re.sub(
+        r"\s+", "", actual_expression
+    ).replace("^", "**")
     expected_expression_normalized = re.sub(
         r"\s+", "", expectation["expression"]
-    )
+    ).replace("^", "**")
     expression_pass = (
         expression_normalized == expected_expression_normalized
         if calc else (False if history_available else None)
