@@ -75,10 +75,25 @@ def get_agent():
                 _agent_state = "initializing"
                 try:
                     adapter_path = configured_adapter_path()
+                    quantized = os.getenv(
+                        "QWEN_LOAD_IN_4BIT", ""
+                    ).strip().lower() in {"1", "true", "yes", "on"}
+
                     if adapter_path is None:
-                        _agent = QwenAgent()
+                        _agent = (
+                            QwenAgent(quantized=True)
+                            if quantized
+                            else QwenAgent()
+                        )
                     else:
-                        _agent = QwenAgent(adapter_path=adapter_path)
+                        _agent = (
+                            QwenAgent(
+                                adapter_path=adapter_path,
+                                quantized=True,
+                            )
+                            if quantized
+                            else QwenAgent(adapter_path=adapter_path)
+                        )
                 except Exception:
                     _agent_state = "failed"
                     raise
