@@ -103,7 +103,7 @@ These commands create `rag/data/chunks.json`, `rag/embeddings/faiss.index`, and 
 python -m unittest discover -s tests -v
 ```
 
-**Latest recorded regression verification (2026-12-20): 216 tests passed, 0 failed.** The suite covers agent orchestration, API lifecycle and authentication, adapter configuration, calculator behaviour, RAG retrieval, evidence handling, and tool policies. Tests do not run Qwen3-8B inference or establish adapter performance.
+**Latest regression verification (2026-12-22): 219 tests passed, 0 failed in 2.931 seconds.** The suite covers agent orchestration, API lifecycle and authentication, adapter configuration, calculator behaviour, RAG retrieval, evidence handling, and tool policies. Tests do not run Qwen3-8B inference or establish adapter performance.
 
 ## Run the API
 

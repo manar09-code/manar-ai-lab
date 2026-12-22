@@ -157,9 +157,9 @@ The latest recorded full regression run completed with:
 
 | Metric | Result |
 |---|---:|
-| Tests passed | 216 |
+| Tests passed | 219 |
 | Tests failed | 0 |
-| Runtime | 3.616 seconds |
+| Runtime | 2.931 seconds |
 | Overall code coverage | 55% |
 
 Five core modules reached 100% test coverage: evidence validation, tool policy, tool registry, RAG search tool, and citation checks.
