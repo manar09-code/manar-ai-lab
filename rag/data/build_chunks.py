@@ -1,9 +1,15 @@
+
 import json
 import re
 from pathlib import Path
 
+from rag.data.document_loader import (
+    load_document as load_uploaded_document,
+)
+
 
 DATA_DIR = Path("rag/data")
+UPLOADS_DIR = Path("rag/uploads")
 OUTPUT_FILE = DATA_DIR / "chunks.json"
 
 CHUNK_SIZE_WORDS = 120
@@ -16,6 +22,7 @@ def normalize_text(text: str) -> str:
 
 
 def load_document(path: Path) -> tuple[str, str]:
+    """Load an existing Markdown document."""
     text = path.read_text(encoding="utf-8")
 
     title_match = re.search(r"^#\s+(.+)$", text, re.MULTILINE)
@@ -71,14 +78,20 @@ def build_document_chunks(
 
 
 def build_chunks() -> list[dict]:
-    documents = sorted(
-        DATA_DIR.glob("*.md")
-    )
+    markdown_documents = sorted(DATA_DIR.glob("*.md"))
+
+    uploaded_documents = sorted(
+        path
+        for path in UPLOADS_DIR.glob("*")
+        if path.is_file()
+        and path.suffix.lower() in {".pdf", ".txt"}
+    ) if UPLOADS_DIR.exists() else []
 
     all_chunks = []
     chunk_id = 0
 
-    for document_path in documents:
+    # Process existing Markdown documents.
+    for document_path in markdown_documents:
         title, text = load_document(document_path)
         paragraphs = split_into_paragraphs(text)
 
@@ -95,10 +108,39 @@ def build_chunks() -> list[dict]:
                     "title": title,
                     "text": chunk_text,
                     "word_count": len(chunk_text.split()),
+                    "page_number": None,
                 }
             )
 
             chunk_id += 1
+
+    # Process uploaded PDF and TXT documents.
+    for document_path in uploaded_documents:
+        title = document_path.stem.replace("_", " ").title()
+
+        pages = load_uploaded_document(document_path)
+
+        for page in pages:
+            paragraphs = split_into_paragraphs(page["text"])
+
+            document_chunks = build_document_chunks(
+                paragraphs,
+                title,
+            )
+
+            for chunk_text in document_chunks:
+                all_chunks.append(
+                    {
+                        "chunk_id": chunk_id,
+                        "source": document_path.name,
+                        "title": title,
+                        "text": chunk_text,
+                        "word_count": len(chunk_text.split()),
+                        "page_number": page["page_number"],
+                    }
+                )
+
+                chunk_id += 1
 
     return all_chunks
 
@@ -115,14 +157,32 @@ def main() -> None:
         encoding="utf-8",
     )
 
-    print(f"Documents: {len(list(DATA_DIR.glob('*.md')))}")
+    markdown_count = len(list(DATA_DIR.glob("*.md")))
+
+    uploaded_count = (
+        len([
+            path
+            for path in UPLOADS_DIR.glob("*")
+            if path.is_file()
+            and path.suffix.lower() in {".pdf", ".txt"}
+        ])
+        if UPLOADS_DIR.exists()
+        else 0
+    )
+
+    print(f"Markdown documents: {markdown_count}")
+    print(f"Uploaded documents: {uploaded_count}")
+    print(f"Total documents: {markdown_count + uploaded_count}")
     print(f"Chunks: {len(chunks)}")
     print(f"Saved to: {OUTPUT_FILE}")
 
     for chunk in chunks:
+        page = chunk["page_number"]
+        page_info = f" | Page {page}" if page is not None else ""
+
         print(
             f"[{chunk['chunk_id']:02d}] "
-            f"{chunk['source']} | "
+            f"{chunk['source']}{page_info} | "
             f"{chunk['word_count']} words"
         )
 
