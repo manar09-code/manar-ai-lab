@@ -1,14 +1,18 @@
 import os
+import tempfile
 import threading
 import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
 import api.main as api_main
 from api.main import app
+from memory.conversation_manager import ConversationManager
+from memory.database import MemoryDatabase
 
 
 class TestAPI(unittest.TestCase):
@@ -99,6 +103,7 @@ class TestAPI(unittest.TestCase):
                     get_agent.return_value.run.assert_called_once_with(
                         "test",
                         max_tool_calls=expected_limit,
+                        conversation_history=[],
                     )
 
     def test_max_tool_calls_limit(self):
@@ -454,6 +459,156 @@ class TestAuthenticationConfiguration(unittest.TestCase):
         finally:
             if original_key is not None:
                 os.environ["MANAR_API_KEY"] = original_key
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
+
+
+class TestConversationAPI(unittest.TestCase):
+    def setUp(self):
+        self.original_key = os.environ.get("MANAR_API_KEY")
+        os.environ["MANAR_API_KEY"] = "test-secret-key"
+
+        self.temp_dir = tempfile.TemporaryDirectory()
+        database_path = Path(self.temp_dir.name) / "test_conversations.db"
+
+        self.manager = ConversationManager(
+            MemoryDatabase(database_path)
+        )
+
+        self.original_manager = api_main._conversation_manager
+        api_main._conversation_manager = self.manager
+
+        self.client = TestClient(app)
+
+    def tearDown(self):
+        api_main._conversation_manager = self.original_manager
+
+        if self.original_key is None:
+            os.environ.pop("MANAR_API_KEY", None)
+        else:
+            os.environ["MANAR_API_KEY"] = self.original_key
+
+        self.temp_dir.cleanup()
+
+    def test_conversation_crud_endpoints(self):
+        headers = {"X-API-Key": "test-secret-key"}
+
+        created = self.client.post(
+            "/conversations",
+            json={"title": "Integration test"},
+            headers=headers,
+        )
+
+        self.assertEqual(created.status_code, 200)
+        conversation_id = created.json()["id"]
+
+        listed = self.client.get("/conversations", headers=headers)
+        self.assertEqual(listed.status_code, 200)
+        self.assertTrue(
+            any(item["id"] == conversation_id for item in listed.json())
+        )
+
+        detail = self.client.get(
+            f"/conversations/{conversation_id}",
+            headers=headers,
+        )
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.json()["title"], "Integration test")
+
+        deleted = self.client.delete(
+            f"/conversations/{conversation_id}",
+            headers=headers,
+        )
+        self.assertEqual(deleted.status_code, 200)
+
+        missing = self.client.get(
+            f"/conversations/{conversation_id}",
+            headers=headers,
+        )
+        self.assertEqual(missing.status_code, 404)
+
+    def test_agent_conversation_persistence_and_isolation(self):
+        headers = {"X-API-Key": "test-secret-key"}
+
+        first_id = self.manager.create_conversation()
+        second_id = self.manager.create_conversation()
+
+        mock_result = {
+            "answer": "Test answer",
+            "tool_used": None,
+            "tool_calls": 0,
+            "tool_history": [],
+            "generation_time_seconds": 0.01,
+            "peak_vram_gb": 0.0,
+        }
+
+        with patch("api.main.get_agent") as mock_get_agent:
+            mock_agent = mock_get_agent.return_value
+            mock_agent.run.return_value = mock_result
+
+            first_response = self.client.post(
+                "/agent",
+                json={
+                    "question": "First conversation question",
+                    "conversation_id": first_id,
+                },
+                headers=headers,
+            )
+            self.assertEqual(first_response.status_code, 200)
+
+            second_response = self.client.post(
+                "/agent",
+                json={
+                    "question": "Second conversation question",
+                    "conversation_id": second_id,
+                },
+                headers=headers,
+            )
+            self.assertEqual(second_response.status_code, 200)
+
+            follow_up = self.client.post(
+                "/agent",
+                json={
+                    "question": "First conversation follow-up",
+                    "conversation_id": first_id,
+                },
+                headers=headers,
+            )
+            self.assertEqual(follow_up.status_code, 200)
+
+        calls = mock_agent.run.call_args_list
+
+        self.assertEqual(calls[0].kwargs["conversation_history"], [])
+        self.assertEqual(calls[1].kwargs["conversation_history"], [])
+        self.assertEqual(
+            len(calls[2].kwargs["conversation_history"]),
+            2,
+        )
+        self.assertEqual(
+            calls[2].kwargs["conversation_history"][0]["content"],
+            "First conversation question",
+        )
+        self.assertEqual(
+            calls[2].kwargs["conversation_history"][1]["content"],
+            "Test answer",
+        )
+
+        self.assertEqual(len(self.manager.get_history(first_id)), 4)
+        self.assertEqual(len(self.manager.get_history(second_id)), 2)
+
+    def test_agent_rejects_unknown_conversation(self):
+        response = self.client.post(
+            "/agent",
+            json={
+                "question": "Hello",
+                "conversation_id": "nonexistent-conversation",
+            },
+            headers={"X-API-Key": "test-secret-key"},
+        )
+
+        self.assertEqual(response.status_code, 404)
 
 
 if __name__ == "__main__":

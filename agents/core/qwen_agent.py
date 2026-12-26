@@ -157,11 +157,25 @@ class QwenAgent:
             "peak_vram_gb": peak_vram,
         }
 
-    def run(self, question: str, max_tool_calls: int = 3):
+    def run(
+        self,
+        question: str,
+        max_tool_calls: int = 3,
+        conversation_history=None,
+    ):
         with self._inference_lock:
-            return self._run_locked(question, max_tool_calls)
+            return self._run_locked(
+                question,
+                max_tool_calls,
+                conversation_history,
+            )
 
-    def _run_locked(self, question: str, max_tool_calls: int = 3):
+    def _run_locked(
+        self,
+        question: str,
+        max_tool_calls: int = 3,
+        conversation_history=None,
+    ):
         if (
             isinstance(max_tool_calls, bool)
             or not isinstance(max_tool_calls, int)
@@ -171,6 +185,33 @@ class QwenAgent:
 
         required_tools = required_tool_sequence(question)
         required_tool_index = 0
+
+        if conversation_history is None:
+            conversation_history = []
+
+        if not isinstance(conversation_history, list):
+            raise ValueError("conversation_history must be a list")
+
+        validated_history = []
+
+        for message in conversation_history[-10:]:
+            if not isinstance(message, dict):
+                continue
+
+            role = message.get("role")
+            content = message.get("content")
+
+            if (
+                role in ("user", "assistant")
+                and isinstance(content, str)
+                and content.strip()
+            ):
+                validated_history.append(
+                    {
+                        "role": role,
+                        "content": content,
+                    }
+                )
 
         messages = [
             {
@@ -247,6 +288,7 @@ class QwenAgent:
                     f"AVAILABLE TOOLS:\n{self._tool_descriptions()}"
                 ),
             },
+            *validated_history,
             {
                 "role": "user",
                 "content": question,
@@ -412,8 +454,7 @@ class QwenAgent:
                     "or unsupported evidence."
                 )
 
-            # Validate RAG payloads again at the agent boundary. This protects
-            # against malformed results from alternative registry implementations.
+            # Validate RAG payloads again at the agent boundary.
             if error is None and tool_name == "rag_search":
                 try:
                     if (
@@ -518,10 +559,11 @@ class QwenAgent:
                         "For calculations, construct the calculator expression from the "
                         "retrieved evidence and the user's numerical values. Never use zero "
                         "as a substitute for an uncomputed or unknown count. "
-                        "For knowledge-base answers, base factual claims on the returned source text, "
-                        "cite PDF sources using [Source: filename.pdf, page N] when the retrieved "
-                        "evidence includes page metadata, and cite the returned source filename for TXT and Markdown sources using [Source: filename]. For PDF sources, cite the returned source filename and page using [Source: filename.pdf, page N] when retrieved evidence includes page metadata. using "
-                        "[Source: filename]. Only cite sources and PDF pages returned by rag_search. "
+                        "Cite the returned source filename in the final answer. "
+                        "Cite PDF sources using [Source: filename.pdf, page N] when the retrieved "
+                        "evidence includes page metadata. Cite TXT and Markdown sources using "
+                        "their filename, such as [Source: filename]. Only cite sources and PDF pages "
+                        "actually returned by rag_search. "
                         "State when the evidence is insufficient or conflicting. "
                         "Do not treat similarity scores as proof. "
                         "If another tool is required, respond ONLY with the tool-call JSON "

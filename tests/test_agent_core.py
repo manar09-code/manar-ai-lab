@@ -34,11 +34,15 @@ class FakeAgent(QwenAgent):
         self.registry = FakeRegistry()
         self.responses = iter(responses)
         self._inference_lock = threading.Lock()
+        self.generated_messages = []
 
     def _tool_descriptions(self):
         return "[]"
 
     def _generate(self, messages):
+        self.generated_messages.append(
+            [dict(message) for message in messages]
+        )
         return next(self.responses)
 
 
@@ -264,6 +268,60 @@ class TestToolRegistry(unittest.TestCase):
 
 
 class TestAgent(unittest.TestCase):
+
+    def test_conversation_history_is_passed_to_model(self):
+        agent = FakeAgent(["I asked about Python."])
+
+        history = [
+            {"role": "user", "content": "What is Python?"},
+            {"role": "assistant", "content": "Python is a programming language."},
+        ]
+
+        result = agent.run(
+            "What did I ask?",
+            conversation_history=history,
+        )
+
+        messages = agent.generated_messages[0]
+
+        self.assertEqual(messages[1:3], history)
+        self.assertEqual(messages[-1]["role"], "user")
+        self.assertEqual(messages[-1]["content"], "What did I ask?")
+        self.assertEqual(result["answer"], "I asked about Python.")
+
+    def test_conversation_history_uses_only_latest_ten_messages(self):
+        agent = FakeAgent(["History received."])
+
+        history = [
+            {
+                "role": "user" if index % 2 == 0 else "assistant",
+                "content": f"Message {index}",
+            }
+            for index in range(12)
+        ]
+
+        agent.run(
+            "Continue our conversation.",
+            conversation_history=history,
+        )
+
+        messages = agent.generated_messages[0]
+
+        self.assertEqual(messages[1:11], history[-10:])
+        self.assertEqual(len(messages), 12)
+
+    def test_conversation_history_rejects_non_list(self):
+        agent = FakeAgent(["unused"])
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "conversation_history must be a list",
+        ):
+            agent.run(
+                "Test",
+                conversation_history="invalid history",
+            )
+
     def test_run_and_direct_generation_do_not_overlap(self):
         agent = ConcurrentFakeAgent()
         barrier = threading.Barrier(8)

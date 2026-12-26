@@ -13,10 +13,14 @@ from api.auth import require_api_key
 from api.schemas import (
     AgentRequest,
     AgentResponse,
+    ConversationCreateRequest,
+    ConversationDetailResponse,
+    ConversationMessage,
+    ConversationResponse,
     GenerateRequest,
     GenerateResponse,
 )
-
+from memory.conversation_manager import ConversationManager
 
 app = FastAPI(
     title="Manar AI Lab",
@@ -35,7 +39,7 @@ logger = logging.getLogger("manar-ai-lab")
 _agent = None
 _agent_state = "not_initialized"
 _agent_lock = threading.Lock()
-
+_conversation_manager = ConversationManager()
 
 
 def configured_adapter_path() -> str | None:
@@ -178,15 +182,120 @@ def generate(request: GenerateRequest, _: None = Depends(require_api_key)):
     )
 
 
+@app.post(
+    "/conversations",
+    response_model=ConversationResponse,
+)
+def create_conversation(
+    request: ConversationCreateRequest,
+    _: None = Depends(require_api_key),
+):
+    conversation_id = _conversation_manager.create_conversation(
+        title=request.title
+    )
+
+    conversation = _conversation_manager.get_conversation(conversation_id)
+
+    return ConversationResponse(**conversation)
+
+
+@app.get(
+    "/conversations",
+    response_model=list[ConversationResponse],
+)
+def list_conversations(
+    _: None = Depends(require_api_key),
+):
+    return _conversation_manager.list_conversations()
+
+
+@app.get(
+    "/conversations/{conversation_id}",
+    response_model=ConversationDetailResponse,
+)
+def get_conversation(
+    conversation_id: str,
+    _: None = Depends(require_api_key),
+):
+    conversation = _conversation_manager.get_conversation(conversation_id)
+
+    if conversation is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Conversation not found.",
+        )
+
+    history = _conversation_manager.get_history(
+        conversation_id,
+        limit=1000,
+    )
+
+    return ConversationDetailResponse(
+        **conversation,
+        messages=[
+            ConversationMessage(**message)
+            for message in history
+        ],
+    )
+
+
+@app.delete("/conversations/{conversation_id}")
+def delete_conversation(
+    conversation_id: str,
+    _: None = Depends(require_api_key),
+):
+    deleted = _conversation_manager.delete_conversation(conversation_id)
+
+    if not deleted:
+        raise HTTPException(
+            status_code=404,
+            detail="Conversation not found.",
+        )
+
+    return {"status": "deleted", "conversation_id": conversation_id}
+
 @app.post("/agent", response_model=AgentResponse)
-def run_agent(request: AgentRequest, _: None = Depends(require_api_key)):
+
+@app.post("/agent", response_model=AgentResponse)
+def run_agent(
+    request: AgentRequest,
+    _: None = Depends(require_api_key),
+):
+    conversation_id = request.conversation_id
+
+    if conversation_id is None:
+        conversation_id = _conversation_manager.create_conversation()
+    else:
+        conversation = _conversation_manager.get_conversation(
+            conversation_id
+        )
+
+        if conversation is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Conversation not found.",
+            )
+
+    history = _conversation_manager.get_history(
+        conversation_id,
+        limit=10,
+    )
+
     result = get_agent().run(
         request.question,
         max_tool_calls=request.max_tool_calls,
+        conversation_history=history,
+    )
+
+    _conversation_manager.add_exchange(
+        conversation_id,
+        request.question,
+        result["answer"],
     )
 
     return AgentResponse(
         answer=result["answer"],
+        conversation_id=conversation_id,
         tool_used=result["tool_used"],
         tool_calls=result["tool_calls"],
         tool_history=result["tool_history"],
