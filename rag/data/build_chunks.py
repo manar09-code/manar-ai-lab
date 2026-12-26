@@ -1,4 +1,5 @@
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -14,6 +15,12 @@ OUTPUT_FILE = DATA_DIR / "chunks.json"
 
 CHUNK_SIZE_WORDS = 120
 OVERLAP_WORDS = 25
+
+
+def get_document_id(path: Path) -> str:
+    """Generate a stable SHA-256 ID from the original file bytes."""
+    file_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+    return f"sha256:{file_hash}"
 
 
 def normalize_text(text: str) -> str:
@@ -92,6 +99,7 @@ def build_chunks() -> list[dict]:
 
     # Process existing Markdown documents.
     for document_path in markdown_documents:
+        document_id = get_document_id(document_path)
         title, text = load_document(document_path)
         paragraphs = split_into_paragraphs(text)
 
@@ -100,12 +108,15 @@ def build_chunks() -> list[dict]:
             title,
         )
 
-        for chunk_text in document_chunks:
+        for chunk_index, chunk_text in enumerate(document_chunks):
             all_chunks.append(
                 {
                     "chunk_id": chunk_id,
+                    "document_id": document_id,
+                    "document_type": "markdown",
                     "source": document_path.name,
                     "title": title,
+                    "chunk_index": chunk_index,
                     "text": chunk_text,
                     "word_count": len(chunk_text.split()),
                     "page_number": None,
@@ -116,9 +127,12 @@ def build_chunks() -> list[dict]:
 
     # Process uploaded PDF and TXT documents.
     for document_path in uploaded_documents:
+        document_id = get_document_id(document_path)
+        document_type = document_path.suffix.lower().lstrip(".")
         title = document_path.stem.replace("_", " ").title()
 
         pages = load_uploaded_document(document_path)
+        chunk_index = 0
 
         for page in pages:
             paragraphs = split_into_paragraphs(page["text"])
@@ -132,8 +146,11 @@ def build_chunks() -> list[dict]:
                 all_chunks.append(
                     {
                         "chunk_id": chunk_id,
+                        "document_id": document_id,
+                        "document_type": document_type,
                         "source": document_path.name,
                         "title": title,
+                        "chunk_index": chunk_index,
                         "text": chunk_text,
                         "word_count": len(chunk_text.split()),
                         "page_number": page["page_number"],
@@ -141,6 +158,7 @@ def build_chunks() -> list[dict]:
                 )
 
                 chunk_id += 1
+                chunk_index += 1
 
     return all_chunks
 
@@ -183,6 +201,7 @@ def main() -> None:
         print(
             f"[{chunk['chunk_id']:02d}] "
             f"{chunk['source']}{page_info} | "
+            f"Chunk {chunk['chunk_index']} | "
             f"{chunk['word_count']} words"
         )
 

@@ -296,5 +296,53 @@ class TestRAGRetrieval(unittest.TestCase):
         self.assertEqual(results[0]["rank"], 1)
 
 
+    def test_retrieve_once_preserves_document_metadata(self):
+        import numpy as np
+
+        retriever = Retriever.__new__(Retriever)
+
+        class FakeModel:
+            def encode(self, *args, **kwargs):
+                return np.array([[0.1, 0.2]], dtype="float32")
+
+        class FakeIndex:
+            ntotal = 1
+
+            def search(self, query_embedding, k):
+                return (
+                    np.array([[0.9]], dtype="float32"),
+                    np.array([[0]], dtype="int64"),
+                )
+
+        metadata = {
+            "chunk_id": 0,
+            "document_id": "sha256:test-document",
+            "document_type": "pdf",
+            "source": "report.pdf",
+            "title": "Report",
+            "chunk_index": 2,
+            "page_number": 3,
+            "text": "Evidence from page three.",
+            "word_count": 5,
+        }
+
+        retriever.model = FakeModel()
+        retriever.index = FakeIndex()
+        retriever.metadata = [metadata]
+
+        results = retriever._retrieve_once(
+            "test query",
+            top_k=1,
+            similarity_threshold=0.30,
+        )
+
+        self.assertEqual(len(results), 1)
+
+        for field, expected_value in metadata.items():
+            self.assertEqual(results[0][field], expected_value)
+
+        self.assertEqual(results[0]["rank"], 1)
+        self.assertAlmostEqual(results[0]["score"], 0.9)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
