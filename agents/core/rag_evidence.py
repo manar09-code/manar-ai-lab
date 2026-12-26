@@ -1,5 +1,9 @@
+
 import math
 from typing import Any
+
+
+SUPPORTED_DOCUMENT_TYPES = {"markdown", "pdf", "txt"}
 
 
 def validate_evidence_records(records: Any) -> list[dict[str, Any]]:
@@ -61,12 +65,56 @@ def validate_evidence_records(records: Any) -> list[dict[str, Any]]:
                 f"Evidence record {position} must contain non-empty source text."
             )
 
-        evidence.append({
+        normalized = {
             "rank": rank,
             "score": score,
-            "source": source,
+            "source": source.strip(),
             "chunk_id": chunk_id,
             "text": text,
-        })
+        }
+
+        document_id = record.get("document_id")
+        if document_id is not None:
+            if not isinstance(document_id, str) or not document_id.strip():
+                raise ValueError(
+                    f"Evidence record {position} has an invalid document ID."
+                )
+            normalized["document_id"] = document_id
+
+        document_type = record.get("document_type")
+        if document_type is not None:
+            if document_type not in SUPPORTED_DOCUMENT_TYPES:
+                raise ValueError(
+                    f"Evidence record {position} has an unsupported document type."
+                )
+            normalized["document_type"] = document_type
+
+        chunk_index = record.get("chunk_index")
+        if chunk_index is not None:
+            if (
+                isinstance(chunk_index, bool)
+                or not isinstance(chunk_index, int)
+                or chunk_index < 0
+            ):
+                raise ValueError(
+                    f"Evidence record {position} has an invalid chunk index."
+                )
+            normalized["chunk_index"] = chunk_index
+
+        page_number = record.get("page_number")
+        if page_number is not None:
+            if (
+                isinstance(page_number, bool)
+                or not isinstance(page_number, int)
+                or page_number < 1
+            ):
+                raise ValueError(
+                    f"Evidence record {position} has an invalid page number."
+                )
+            normalized["page_number"] = page_number
+        elif "page_number" in record:
+            normalized["page_number"] = None
+
+        evidence.append(normalized)
 
     return evidence

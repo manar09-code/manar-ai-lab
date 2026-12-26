@@ -134,7 +134,65 @@ class TestRagEvidence(unittest.TestCase):
         ):
             validate_evidence_records([record])
 
+    def test_preserves_document_metadata(self):
+        record = {
+            "rank": 1,
+            "score": 0.91,
+            "source": "report.pdf",
+            "chunk_id": 4,
+            "document_id": "sha256:test-document",
+            "document_type": "pdf",
+            "chunk_index": 2,
+            "page_number": 3,
+            "text": "Evidence from page three.",
+        }
 
+        result = validate_evidence_records([record])
+
+        self.assertEqual(len(result), 1)
+
+        for field in (
+            "document_id",
+            "document_type",
+            "chunk_index",
+            "page_number",
+        ):
+            self.assertEqual(result[0][field], record[field])
+
+    def test_accepts_null_page_number(self):
+        record = {
+            "rank": 1,
+            "score": 0.91,
+            "source": "notes.txt",
+            "chunk_id": 0,
+            "document_type": "txt",
+            "page_number": None,
+            "text": "Text document evidence.",
+        }
+
+        result = validate_evidence_records([record])
+
+        self.assertIsNone(result[0]["page_number"])
+
+    def test_rejects_invalid_page_numbers(self):
+        record = {
+            "rank": 1,
+            "score": 0.91,
+            "source": "report.pdf",
+            "chunk_id": 0,
+            "page_number": 3,
+            "text": "Evidence.",
+        }
+
+        for page_number in (0, -1, True, 1.5, "3"):
+            with self.subTest(page_number=page_number):
+                invalid_record = {
+                    **record,
+                    "page_number": page_number,
+                }
+
+                with self.assertRaisesRegex(ValueError, "invalid page number"):
+                    validate_evidence_records([invalid_record])
 class TestCalculator(unittest.TestCase):
     def test_calculation(self):
         self.assertEqual(calculate("12 * 5"), 60)
