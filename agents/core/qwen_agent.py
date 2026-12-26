@@ -1,3 +1,4 @@
+
 import json
 import threading
 import time
@@ -13,6 +14,7 @@ from agents.core.tool_policy import required_tool_sequence
 from agents.evaluation.citation_checks import (
     check_citations,
     get_retrieved_sources,
+    get_retrieved_source_pages,
 )
 
 
@@ -213,9 +215,12 @@ class QwenAgent:
                     "the requested information. "
                     "When answering a question grounded in retrieved knowledge-base evidence, "
                     "base factual claims on the returned source text, not on unstated assumptions "
-                    "or outside knowledge. Cite the source filename in the answer using a clear "
-                    "form such as [Source: guide.md]. Cite only sources actually returned by "
-                    "rag_search. Similarity scores rank retrieval results; they do not prove a "
+                    "or outside knowledge. Cite PDF sources with their retrieved page number "
+                    "using a form such as [Source: report.pdf, page 3]. Cite TXT and Markdown "
+                    "sources using their filename, such as [Source: guide.md]. Only cite PDF "
+                    "pages actually returned by rag_search. Cite only sources actually returned "
+                    "by rag_search. "
+                    "Similarity scores rank retrieval results; they do not prove a "
                     "claim is true. If sources conflict or the retrieved text does not answer "
                     "the question, explain the limitation instead of guessing. Keep calculations "
                     "separate: use the calculator tool for arithmetic and explain which retrieved "
@@ -261,24 +266,37 @@ class QwenAgent:
 
         def build_result(answer):
             retrieved_sources = get_retrieved_sources(tool_history)
+            retrieved_source_pages = get_retrieved_source_pages(tool_history)
 
             if (
                 isinstance(answer, str)
                 and retrieved_sources
                 and not check_citations(answer, tool_history)
             ):
-                source_references = ", ".join(
-                    f"[Source: {source}]"
-                    for source in retrieved_sources
-                )
-                answer = f"{answer.rstrip()}\n\nSources: {source_references}"
+                source_references = []
+
+                for source in retrieved_sources:
+                    pages = sorted(retrieved_source_pages.get(source, set()))
+
+                    if pages:
+                        source_references.extend(
+                            f"[Source: {source}, page {page}]"
+                            for page in pages
+                        )
+                    else:
+                        source_references.append(f"[Source: {source}]")
+
+                references = ", ".join(source_references)
+                answer = f"{answer.rstrip()}\n\nSources: {references}"
 
             elapsed = time.perf_counter() - start_time
+
             peak_vram = (
                 torch.cuda.max_memory_allocated() / (1024 ** 3)
                 if torch is not None and torch.cuda.is_available()
                 else 0.0
             )
+
             return {
                 "answer": answer,
                 "tool_used": tool_history[-1]["tool"] if tool_history else None,
@@ -480,14 +498,6 @@ class QwenAgent:
 
                 final_response = self._generate(messages)
 
-                elapsed = time.perf_counter() - start_time
-
-                peak_vram = (
-                    torch.cuda.max_memory_allocated() / (1024 ** 3)
-                    if torch is not None and torch.cuda.is_available()
-                    else 0.0
-                )
-
                 return build_result(final_response)
 
             messages.append(
@@ -509,8 +519,10 @@ class QwenAgent:
                         "retrieved evidence and the user's numerical values. Never use zero "
                         "as a substitute for an uncomputed or unknown count. "
                         "For knowledge-base answers, base factual claims on the returned source text, "
-                        "cite the returned source filename(s) as [Source: filename], and "
-                        "state when the evidence is insufficient or conflicting. "
+                        "cite PDF sources using [Source: filename.pdf, page N] when the retrieved "
+                        "evidence includes page metadata, and cite the returned source filename for TXT and Markdown sources using [Source: filename]. For PDF sources, cite the returned source filename and page using [Source: filename.pdf, page N] when retrieved evidence includes page metadata. using "
+                        "[Source: filename]. Only cite sources and PDF pages returned by rag_search. "
+                        "State when the evidence is insufficient or conflicting. "
                         "Do not treat similarity scores as proof. "
                         "If another tool is required, respond ONLY with the tool-call JSON "
                         "format. Otherwise provide the final answer."
@@ -519,7 +531,6 @@ class QwenAgent:
             )
 
         raise RuntimeError("Agent terminated unexpectedly.")
-
 
 
 if __name__ == "__main__":

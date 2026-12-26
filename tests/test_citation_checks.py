@@ -1,8 +1,10 @@
+
 import unittest
 
 from agents.evaluation.citation_checks import (
     check_citations,
     get_retrieved_sources,
+    get_retrieved_source_pages,
 )
 
 
@@ -80,6 +82,92 @@ class TestCitationChecks(unittest.TestCase):
 
     def test_rejects_empty_history(self):
         self.assertFalse(check_citations("Answer.", []))
+
+    def test_accepts_valid_pdf_page_citation(self):
+        history = [{
+            "tool": "rag_search",
+            "result": {
+                "found": True,
+                "results": [
+                    {"source": "report.pdf", "page_number": 3},
+                ],
+            },
+        }]
+
+        self.assertTrue(check_citations(
+            "The result is documented here. [Source: report.pdf, page 3]",
+            history,
+        ))
+
+    def test_rejects_unretrieved_pdf_page(self):
+        history = [{
+            "tool": "rag_search",
+            "result": {
+                "found": True,
+                "results": [
+                    {"source": "report.pdf", "page_number": 3},
+                ],
+            },
+        }]
+
+        self.assertFalse(check_citations(
+            "The result is documented here. [Source: report.pdf, page 5]",
+            history,
+        ))
+
+    def test_rejects_page_from_wrong_document(self):
+        history = [{
+            "tool": "rag_search",
+            "result": {
+                "found": True,
+                "results": [
+                    {"source": "report.pdf", "page_number": 3},
+                ],
+            },
+        }]
+
+        self.assertFalse(check_citations(
+            "The result is documented here. [Source: other.pdf, page 3]",
+            history,
+        ))
+
+    def test_accepts_filename_only_citation_for_pdf(self):
+        history = [{
+            "tool": "rag_search",
+            "result": {
+                "found": True,
+                "results": [
+                    {"source": "report.pdf", "page_number": 3},
+                ],
+            },
+        }]
+
+        self.assertTrue(check_citations(
+            "The result is documented here. [Source: report.pdf]",
+            history,
+        ))
+
+    def test_extracts_retrieved_pages_by_source(self):
+        history = [{
+            "tool": "rag_search",
+            "result": {
+                "found": True,
+                "results": [
+                    {"source": "report.pdf", "page_number": 3},
+                    {"source": "report.pdf", "page_number": 5},
+                    {"source": "other.pdf", "page_number": 2},
+                    {"source": "notes.txt", "page_number": None},
+                ],
+            },
+        }]
+
+        self.assertEqual(
+            get_retrieved_source_pages(history),
+            {
+                "report.pdf": {3, 5},
+                "other.pdf": {2},
+            },
+        )
 
 
 if __name__ == "__main__":
