@@ -11,5 +11,9 @@ sentence-transformers
 faiss-cpu
 pandas
 fastapi
-httpx2
 uvicorn
+
+# User interface and configuration
+streamlit
+python-dotenv
+httpx

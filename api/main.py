@@ -77,30 +77,33 @@ def get_agent():
         with _agent_lock:
             if _agent is None:
                 _agent_state = "initializing"
+
                 try:
                     adapter_path = configured_adapter_path()
                     quantized = os.getenv(
                         "QWEN_LOAD_IN_4BIT", ""
-                    ).strip().lower() in {"1", "true", "yes", "on"}
+                    ).strip().lower() in {
+                        "1", "true", "yes", "on"
+                    }
 
-                    if adapter_path is None:
-                        _agent = (
-                            QwenAgent(quantized=True)
-                            if quantized
-                            else QwenAgent()
-                        )
-                    else:
-                        _agent = (
-                            QwenAgent(
-                                adapter_path=adapter_path,
-                                quantized=True,
-                            )
-                            if quantized
-                            else QwenAgent(adapter_path=adapter_path)
-                        )
+                    agent_kwargs = {}
+
+                    if adapter_path is not None:
+                        agent_kwargs["adapter_path"] = adapter_path
+
+                    if quantized:
+                        agent_kwargs["quantized"] = True
+
+                    model_name = os.getenv("QWEN_MODEL_NAME")
+                    if model_name:
+                        agent_kwargs["model_name"] = model_name
+
+                    _agent = QwenAgent(**agent_kwargs)
+
                 except Exception:
                     _agent_state = "failed"
                     raise
+
                 else:
                     _agent_state = "ready"
 
@@ -253,8 +256,6 @@ def delete_conversation(
         )
 
     return {"status": "deleted", "conversation_id": conversation_id}
-
-@app.post("/agent", response_model=AgentResponse)
 
 @app.post("/agent", response_model=AgentResponse)
 def run_agent(

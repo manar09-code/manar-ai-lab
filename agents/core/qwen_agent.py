@@ -1,5 +1,5 @@
-
 import json
+import os
 import threading
 import time
 
@@ -18,6 +18,7 @@ from agents.evaluation.citation_checks import (
 )
 
 
+# Default model. Can be overridden using QWEN_MODEL_NAME.
 MODEL_NAME = "Qwen/Qwen3-8B"
 
 
@@ -26,8 +27,14 @@ class QwenAgent:
         self,
         adapter_path: str | None = None,
         quantized: bool = False,
+        model_name: str | None = None,
     ):
         self._inference_lock = threading.Lock()
+        self.model_name = (
+            model_name
+            or os.getenv("QWEN_MODEL_NAME", MODEL_NAME)
+        )
+
         global torch
 
         try:
@@ -48,9 +55,11 @@ class QwenAgent:
         torch = torch_module
         self.registry = create_registry()
 
-        print(f"Loading model: {MODEL_NAME}")
+        print(f"Loading model: {self.model_name}")
 
-        self.tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+        self.tokenizer = AutoTokenizer.from_pretrained(
+            self.model_name
+        )
 
         if quantized:
             quantization_config = BitsAndBytesConfig(
@@ -61,16 +70,16 @@ class QwenAgent:
             )
 
             self.model = AutoModelForCausalLM.from_pretrained(
-                MODEL_NAME,
+                self.model_name,
                 quantization_config=quantization_config,
                 dtype=torch.float16,
                 device_map={"": 0},
             )
         else:
             self.model = AutoModelForCausalLM.from_pretrained(
-                MODEL_NAME,
+                self.model_name,
                 dtype=torch.bfloat16,
-                device_map="auto",
+                device_map="cpu",
             )
 
         if adapter_path:
@@ -110,6 +119,8 @@ class QwenAgent:
             return_tensors="pt",
         ).to(self.model.device)
 
+        generation_started = time.perf_counter()
+
         with torch.inference_mode():
             output = self.model.generate(
                 **inputs,
@@ -117,7 +128,16 @@ class QwenAgent:
                 do_sample=False,
             )
 
+        generation_elapsed = time.perf_counter() - generation_started
         generated = output[0][inputs["input_ids"].shape[1]:]
+
+        print(
+            "[QWEN_TIMING] "
+            f"input_tokens={inputs['input_ids'].shape[1]} "
+            f"output_tokens={generated.shape[0]} "
+            f"generation_seconds={generation_elapsed:.2f}",
+            flush=True,
+        )
 
         return self.tokenizer.decode(
             generated,
@@ -348,6 +368,149 @@ class QwenAgent:
                 "peak_vram_gb": peak_vram,
             }
 
+        # Execute mandatory first-step RAG retrieval directly. The policy
+        # already determines that retrieval is required, so generating tool-call
+        # JSON first would waste an entire model inference pass.
+        if (
+            required_tools
+            and required_tools[0] == "rag_search"
+            and getattr(self, "preexecute_required_rag", True)
+        ):
+            tool_name = "rag_search"
+            arguments = {"query": question}
+            arguments_signature = json.dumps(
+                arguments,
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=False,
+            )
+            call_identity = (tool_name, arguments_signature)
+            executed_tool_calls.add(call_identity)
+
+            tool_started = time.perf_counter()
+
+            try:
+                tool_result = self.registry.execute(
+                    tool_name,
+                    **arguments,
+                )
+                error = None
+            except Exception as exc:
+                tool_result = None
+                error = f"{type(exc).__name__}: {exc}"
+
+            tool_elapsed = time.perf_counter() - tool_started
+            print(
+                "[TOOL_TIMING] "
+                f"tool={tool_name} "
+                f"seconds={tool_elapsed:.2f} "
+                f"failed={error is not None}",
+                flush=True,
+            )
+
+            tool_calls += 1
+            tool_history.append({
+                "tool": tool_name,
+                "arguments": arguments,
+                "result": tool_result,
+                "error": error,
+            })
+
+            if error is not None:
+                return build_result(
+                    "I couldn't answer this from the internal knowledge base "
+                    "because retrieval failed. I won't calculate from unavailable "
+                    "or unsupported evidence."
+                )
+
+            try:
+                if (
+                    not isinstance(tool_result, dict)
+                    or type(tool_result.get("found")) is not bool
+                ):
+                    raise ValueError("Malformed RAG result payload.")
+
+                evidence = validate_evidence_records(
+                    tool_result.get("results")
+                )
+
+                if tool_result["found"] is False and evidence:
+                    raise ValueError(
+                        "RAG reported no results but supplied evidence."
+                    )
+
+            except ValueError:
+                return build_result(
+                    "I couldn't answer this from the internal knowledge base "
+                    "because the RAG tool returned malformed evidence. "
+                    "I won't calculate from unsupported evidence."
+                )
+
+            if tool_result["found"] is False or not evidence:
+                return build_result(
+                    "I couldn't answer this from the internal knowledge base because "
+                    "no relevant evidence or usable source text was returned. "
+                    "I won't calculate from an unsupported value."
+                )
+
+            required_tool_index = 1
+
+            result_text = format_tool_result(tool_name, tool_result)
+
+            messages.append({
+                "role": "assistant",
+                "content": json.dumps(
+                    {
+                        "tool": tool_name,
+                        "arguments": arguments,
+                    },
+                    ensure_ascii=False,
+                ),
+            })
+
+            messages.append({
+                "role": "user",
+                "content": (
+                    "Tool execution result:\n"
+                    + result_text
+                    + "\n\n"
+                    "Continue solving the original question using the retrieved "
+                    "source text. Inspect the actual evidence before answering. "
+                    "For category-specific counting, enumerate every distinct "
+                    "matching item and exclude items from other categories. "
+                    "For calculations, use the calculator tool with an expression "
+                    "based on the retrieved evidence. Never invent a count or use "
+                    "zero as a substitute for an unknown value. "
+                    "Cite the returned source filename in the final answer. "
+                    "For PDF sources, include page metadata when available. "
+                    "Only cite sources and pages actually returned by rag_search. "
+                    "State when evidence is insufficient or conflicting. "
+                    "Do not treat similarity scores as proof. "
+                    "If another required tool remains, respond ONLY with valid "
+                    "tool-call JSON. Otherwise provide the final answer."
+                ),
+            })
+
+            if tool_calls >= max_tool_calls:
+                if required_tool_index < len(required_tools):
+                    remaining = " -> ".join(
+                        required_tools[required_tool_index:]
+                    )
+                    return build_result(
+                        "I couldn't complete this request because the required "
+                        f"tool workflow remains incomplete: {remaining}."
+                    )
+
+                messages.append({
+                    "role": "user",
+                    "content": (
+                        "The maximum number of tool calls has been reached. "
+                        "Provide the final answer using only the retrieved evidence. "
+                        "Do not call another tool."
+                    ),
+                })
+                return build_result(self._generate(messages))
+
         unrequired_tool_reprompts = 0
 
         while tool_calls < max_tool_calls:
@@ -426,6 +589,8 @@ class QwenAgent:
 
             executed_tool_calls.add(call_identity)
 
+            tool_started = time.perf_counter()
+
             try:
                 tool_result = self.registry.execute(
                     tool_name,
@@ -435,6 +600,15 @@ class QwenAgent:
             except Exception as exc:
                 tool_result = None
                 error = f"{type(exc).__name__}: {exc}"
+
+            tool_elapsed = time.perf_counter() - tool_started
+            print(
+                "[TOOL_TIMING] "
+                f"tool={tool_name} "
+                f"seconds={tool_elapsed:.2f} "
+                f"failed={error is not None}",
+                flush=True,
+            )
 
             tool_calls += 1
 

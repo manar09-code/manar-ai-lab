@@ -21,3 +21,8 @@ __pycache__/
 
 # User-uploaded documents (local only)
 rag/uploads/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example

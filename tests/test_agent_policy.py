@@ -40,6 +40,7 @@ class FakeAgent(QwenAgent):
         self._inference_lock = threading.Lock()
         self.registry = FakeRegistry()
         self.responses = iter(responses)
+        self.preexecute_required_rag = False
 
     def _tool_descriptions(self):
         return "[]"
@@ -462,6 +463,59 @@ class TestAgentPolicy(unittest.TestCase):
         self.assertIn("does not answer the question", system_prompt)
         self.assertIn("state when the evidence is insufficient", follow_up)
 
+
+    def test_preexecutes_required_rag_before_model_generation(self):
+        agent = FakeAgent([
+            "The RAG pipeline retrieves relevant project documents. "
+            "[Source: guide.md]"
+        ])
+        agent.preexecute_required_rag = True
+
+        result = agent.run(
+            "According to the internal knowledge base, explain the RAG pipeline."
+        )
+
+        self.assertEqual(
+            [name for name, _ in agent.registry.calls],
+            ["rag_search"],
+        )
+        self.assertEqual(
+            agent.registry.calls[0][1]["query"],
+            "According to the internal knowledge base, explain the RAG pipeline.",
+        )
+        self.assertEqual(result["tool_calls"], 1)
+        self.assertEqual(
+            [item["tool"] for item in result["tool_history"]],
+            ["rag_search"],
+        )
+        self.assertIn("[Source: guide.md]", result["answer"])
+        self.assertEqual(len(agent.last_messages), 4)
+        self.assertIn("QLoRA uses 4-bit NF4.", str(agent.last_messages))
+
+    def test_preexecuted_rag_still_enforces_calculator_sequence(self):
+        agent = FakeAgent([
+            '{"tool":"calculator","arguments":{"expression":"4**2"}}',
+            "Four bits squared is 16. [Source: guide.md]",
+        ])
+        agent.preexecute_required_rag = True
+
+        result = agent.run(
+            "According to the internal knowledge base, how many bits are used? "
+            "Then square that number."
+        )
+
+        self.assertEqual(
+            [name for name, _ in agent.registry.calls],
+            ["rag_search", "calculator"],
+        )
+        self.assertEqual(result["tool_calls"], 2)
+        self.assertEqual(
+            [item["tool"] for item in result["tool_history"]],
+            ["rag_search", "calculator"],
+        )
+        self.assertEqual(result["tool_history"][1]["result"], 16)
+        self.assertIn("16", result["answer"])
+        self.assertIn("[Source: guide.md]", result["answer"])
 
     def test_general_question_can_be_answered_directly(self):
         agent = FakeAgent(["QLoRA uses low-rank adaptation and quantization."])

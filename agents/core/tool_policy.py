@@ -41,6 +41,14 @@ DOCUMENT_GROUNDED_REFERENCE = re.compile(
     re.IGNORECASE,
 )
 
+PROJECT_SPECIFIC_REFERENCE = re.compile(
+    r"\bmanar\s+ai\s+lab\b|"
+    r"\b(?:in|for|inside|within)\s+(?:the\s+)?"
+    r"(?:this\s+project|our\s+project|this\s+repository|"
+    r"our\s+codebase|the\s+codebase|our\s+implementation)\b",
+    re.IGNORECASE,
+)
+
 
 def question_requires_calculator(question: str) -> bool:
     """Detect explicit arithmetic requests and common implicit calculations."""
@@ -67,6 +75,7 @@ def question_requires_rag(question: str) -> bool:
         for pattern in (
             KNOWLEDGE_BASE_REFERENCE,
             DOCUMENT_GROUNDED_REFERENCE,
+            PROJECT_SPECIFIC_REFERENCE,
         )
     )
 
