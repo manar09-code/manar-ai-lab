@@ -6,6 +6,7 @@ generated answers are semantically correct.
 
 import argparse
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,50 @@ from rag.retrieval.retriever import Retriever
 
 DEFAULT_CASES = Path("rag/evaluation/cases.json")
 MAX_TOP_K = 5
+
+
+def validate_cases(cases: Any) -> None:
+    """Validate the structure and required fields of an evaluation dataset."""
+    if not isinstance(cases, list):
+        raise ValueError("evaluation dataset must be a list")
+
+    seen_ids = set()
+
+    for index, case in enumerate(cases):
+        prefix = f"case at index {index}"
+
+        if not isinstance(case, dict):
+            raise ValueError(f"{prefix} must be an object")
+
+        case_id = case.get("id")
+        if not isinstance(case_id, str) or not case_id.strip():
+            raise ValueError(f"{prefix} must have a non-empty string id")
+
+        if case_id in seen_ids:
+            raise ValueError(f"duplicate evaluation case id: {case_id}")
+        seen_ids.add(case_id)
+
+        question = case.get("question")
+        if not isinstance(question, str) or not question.strip():
+            raise ValueError(f"case {case_id}: question must be a non-empty string")
+
+        for field in ("expected_sources", "expected_terms"):
+            values = case.get(field)
+            if not isinstance(values, list):
+                raise ValueError(f"case {case_id}: {field} must be a list")
+
+            if any(
+                not isinstance(value, str) or not value.strip()
+                for value in values
+            ):
+                raise ValueError(
+                    f"case {case_id}: {field} must contain only non-empty strings"
+                )
+
+        if not isinstance(case.get("insufficient_evidence"), bool):
+            raise ValueError(
+                f"case {case_id}: insufficient_evidence must be a boolean"
+            )
 
 
 def evaluate_retrieval_case(
@@ -87,9 +132,18 @@ def run_benchmark(
     if (
         isinstance(similarity_threshold, bool)
         or not isinstance(similarity_threshold, (int, float))
-        or not -1.0 <= similarity_threshold <= 1.0
     ):
-        raise ValueError("similarity_threshold must be between -1.0 and 1.0")
+        raise ValueError("similarity_threshold must be a finite number")
+
+    try:
+        threshold_is_finite = math.isfinite(similarity_threshold)
+    except OverflowError:
+        threshold_is_finite = False
+
+    if not threshold_is_finite or not -1.0 <= similarity_threshold <= 1.0:
+        raise ValueError("similarity_threshold must be finite and between -1.0 and 1.0")
+
+    validate_cases(cases)
 
     details = []
     answerable = []
@@ -218,7 +272,16 @@ def main() -> None:
     if not args.cases.is_file():
         parser.error(f"evaluation dataset not found: {args.cases}")
 
-    cases = json.loads(args.cases.read_text(encoding="utf-8"))
+    try:
+        cases = json.loads(args.cases.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        parser.error(f"invalid evaluation dataset: {exc}")
+
+    try:
+        validate_cases(cases)
+    except ValueError as exc:
+        parser.error(f"invalid evaluation dataset: {exc}")
+
     report = run_benchmark(
         cases,
         Retriever(),

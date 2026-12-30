@@ -3,6 +3,7 @@ import unittest
 from rag.evaluation.run_retrieval_eval import (
     evaluate_retrieval_case,
     run_benchmark,
+    validate_cases,
 )
 
 
@@ -45,24 +46,28 @@ class TestRetrievalBenchmark(unittest.TestCase):
                 "id": "hit-first",
                 "question": "question one",
                 "expected_sources": ["one.md"],
+                "expected_terms": [],
                 "insufficient_evidence": False,
             },
             {
                 "id": "hit-second",
                 "question": "question two",
                 "expected_sources": ["two.md"],
+                "expected_terms": [],
                 "insufficient_evidence": False,
             },
             {
                 "id": "miss",
                 "question": "question three",
                 "expected_sources": ["missing.md"],
+                "expected_terms": [],
                 "insufficient_evidence": False,
             },
             {
                 "id": "unknown",
                 "question": "question four",
                 "expected_sources": [],
+                "expected_terms": [],
                 "insufficient_evidence": True,
             },
         ]
@@ -103,12 +108,14 @@ class TestRetrievalBenchmark(unittest.TestCase):
                 "id": "unknown-with-result",
                 "question": "unknown question one",
                 "expected_sources": [],
+                "expected_terms": [],
                 "insufficient_evidence": True,
             },
             {
                 "id": "unknown-without-result",
                 "question": "unknown question two",
                 "expected_sources": [],
+                "expected_terms": [],
                 "insufficient_evidence": True,
             },
         ]
@@ -149,6 +156,90 @@ class TestRetrievalBenchmark(unittest.TestCase):
                         FakeRetriever({}),
                         similarity_threshold=value,
                     )
+
+    def test_non_finite_similarity_threshold_is_rejected(self):
+        for value in (
+            float("nan"),
+            float("inf"),
+            float("-inf"),
+            10**1000,
+        ):
+            with self.subTest(similarity_threshold=str(value)[:30]):
+                with self.assertRaises(ValueError):
+                    run_benchmark(
+                        [],
+                        FakeRetriever({}),
+                        similarity_threshold=value,
+                    )
+
+    def test_valid_similarity_threshold_boundaries_are_accepted(self):
+        for value in (-1.0, 1.0):
+            with self.subTest(similarity_threshold=value):
+                report = run_benchmark(
+                    [],
+                    FakeRetriever({}),
+                    similarity_threshold=value,
+                )
+                self.assertEqual(report["similarity_threshold"], value)
+
+    def test_valid_evaluation_dataset_is_accepted(self):
+        cases = [
+            {
+                "id": "valid-case",
+                "question": "A valid question?",
+                "expected_sources": ["source.md"],
+                "expected_terms": ["answer"],
+                "insufficient_evidence": False,
+            }
+        ]
+
+        self.assertIsNone(validate_cases(cases))
+
+    def test_invalid_evaluation_dataset_is_rejected(self):
+        valid_case = {
+            "id": "valid-case",
+            "question": "A valid question?",
+            "expected_sources": ["source.md"],
+            "expected_terms": ["answer"],
+            "insufficient_evidence": False,
+        }
+
+        invalid_cases = [
+            None,
+            {},
+            ["not-a-dictionary"],
+            [{**valid_case, "id": ""}],
+            [{**valid_case, "id": 123}],
+            [{**valid_case, "question": ""}],
+            [{**valid_case, "question": None}],
+            [{**valid_case, "expected_sources": "source.md"}],
+            [{**valid_case, "expected_sources": [None]}],
+            [{**valid_case, "expected_terms": "answer"}],
+            [{**valid_case, "expected_terms": [""]}],
+            [{**valid_case, "insufficient_evidence": 1}],
+            [valid_case, dict(valid_case)],
+        ]
+
+        for cases in invalid_cases:
+            with self.subTest(cases=repr(cases)[:100]):
+                with self.assertRaises(ValueError):
+                    validate_cases(cases)
+
+    def test_benchmark_rejects_invalid_dataset_before_retrieval(self):
+        retriever = FakeRetriever({})
+        invalid_cases = [
+            {
+                "id": "bad-case",
+                "question": "A question?",
+                "expected_sources": [],
+                "expected_terms": [],
+            }
+        ]
+
+        with self.assertRaises(ValueError):
+            run_benchmark(invalid_cases, retriever)
+
+        self.assertEqual(retriever.calls, [])
 
     def test_invalid_top_k_is_rejected(self):
         for value in (0, 6, True, 1.5):
@@ -200,12 +291,14 @@ class TestRetrievalBenchmark(unittest.TestCase):
                 "id": "complete",
                 "question": "question one",
                 "expected_sources": ["one.md", "two.md"],
+                "expected_terms": [],
                 "insufficient_evidence": False,
             },
             {
                 "id": "partial",
                 "question": "question two",
                 "expected_sources": ["three.md", "four.md", "five.md"],
+                "expected_terms": [],
                 "insufficient_evidence": False,
             },
         ]
