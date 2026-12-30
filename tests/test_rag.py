@@ -173,6 +173,62 @@ class TestRAGRetrieval(unittest.TestCase):
                 similarity_threshold=1.5,
             )
 
+
+    def test_invalid_top_k_rejected(self):
+        invalid_values = (
+            True,
+            False,
+            1.5,
+            "3",
+            0,
+            -1,
+            None,
+        )
+
+        for top_k in invalid_values:
+            with self.subTest(top_k=top_k):
+                with self.assertRaises((TypeError, ValueError)):
+                    self.retriever.retrieve(
+                        "QLoRA",
+                        top_k=top_k,
+                    )
+
+    def test_invalid_similarity_threshold_rejected(self):
+        invalid_values = (
+            True,
+            False,
+            "0.3",
+            None,
+            float("nan"),
+            float("inf"),
+            float("-inf"),
+            -1.1,
+            1.1,
+        )
+
+        for threshold in invalid_values:
+            with self.subTest(threshold=threshold):
+                with self.assertRaises((TypeError, ValueError)):
+                    self.retriever.retrieve(
+                        "QLoRA",
+                        similarity_threshold=threshold,
+                    )
+
+    def test_valid_similarity_threshold_boundaries_accepted(self):
+        for threshold in (-1.0, 1.0):
+            with self.subTest(threshold=threshold):
+                with patch.object(
+                    self.retriever,
+                    "_retrieve_once",
+                    return_value=[],
+                ):
+                    results = self.retriever.retrieve(
+                        "QLoRA",
+                        similarity_threshold=threshold,
+                    )
+
+                self.assertEqual(results, [])
+
     def test_result_ranking_is_sequential(self):
         results = self.retriever.retrieve(
             "How is LLM inference performance measured?",

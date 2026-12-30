@@ -1,4 +1,5 @@
 import json
+import math
 import re
 from pathlib import Path
 
@@ -287,13 +288,39 @@ class Retriever:
         top_k: int = 3,
         similarity_threshold: float = DEFAULT_SIMILARITY_THRESHOLD,
     ) -> list[dict]:
-        if not query or not query.strip():
-            raise ValueError("query must not be empty")
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("query must be a non-empty string")
 
-        if similarity_threshold < -1.0 or similarity_threshold > 1.0:
-            raise ValueError("similarity_threshold must be between -1.0 and 1.0")
+        if isinstance(top_k, bool) or not isinstance(top_k, int):
+            raise TypeError("top_k must be an integer")
 
-        results = self._retrieve_once(query.strip(), top_k, similarity_threshold)
+        if top_k < 1:
+            raise ValueError("top_k must be at least 1")
+
+        if (
+            isinstance(similarity_threshold, bool)
+            or not isinstance(similarity_threshold, (int, float))
+        ):
+            raise TypeError("similarity_threshold must be a number")
+
+        try:
+            threshold_is_finite = math.isfinite(similarity_threshold)
+        except OverflowError:
+            threshold_is_finite = False
+
+        if not threshold_is_finite:
+            raise ValueError("similarity_threshold must be finite")
+
+        if not -1.0 <= similarity_threshold <= 1.0:
+            raise ValueError(
+                "similarity_threshold must be between -1.0 and 1.0"
+            )
+
+        results = self._retrieve_once(
+            query.strip(),
+            top_k,
+            similarity_threshold,
+        )
         results = has_sufficient_query_evidence(query, results)
         if results:
             return results
