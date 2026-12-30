@@ -138,12 +138,14 @@ class Retriever:
             normalize_embeddings=True,
         ).astype("float32")
 
+        candidate_k = min(top_k * 3, self.index.ntotal)
+
         scores, indices = self.index.search(
             query_embedding,
-            min(top_k, self.index.ntotal),
+            candidate_k,
         )
 
-        results = []
+        candidates = []
 
         for score, index_id in zip(scores[0], indices[0]):
             if index_id < 0:
@@ -156,14 +158,60 @@ class Retriever:
 
             chunk = self.metadata[index_id].copy()
             chunk["score"] = score
-            results.append(chunk)
+            candidates.append(chunk)
 
-        results.sort(key=lambda item: item["score"], reverse=True)
+        candidates.sort(
+            key=lambda item: item["score"],
+            reverse=True,
+        )
 
-        for rank, chunk in enumerate(results, start=1):
+        # First select the strongest candidate from each document.
+        selected = []
+        seen_documents = set()
+
+        for position, candidate in enumerate(candidates):
+            document_id = candidate.get("document_id")
+            source = candidate.get("source")
+
+            if document_id:
+                document_key = ("document_id", document_id)
+            elif source:
+                document_key = ("source", source)
+            else:
+                document_key = ("unique", position)
+
+            if document_key in seen_documents:
+                continue
+
+            seen_documents.add(document_key)
+            selected.append(candidate)
+
+            if len(selected) == top_k:
+                break
+
+        # Fill remaining slots with the strongest unused chunks.
+        selected_ids = {id(item) for item in selected}
+
+        if len(selected) < top_k:
+            for candidate in candidates:
+                if id(candidate) in selected_ids:
+                    continue
+
+                selected.append(candidate)
+                selected_ids.add(id(candidate))
+
+                if len(selected) == top_k:
+                    break
+
+        selected.sort(
+            key=lambda item: item["score"],
+            reverse=True,
+        )
+
+        for rank, chunk in enumerate(selected, start=1):
             chunk["rank"] = rank
 
-        return results
+        return selected
 
     def _retrieve_keyword_fallback(
         self,

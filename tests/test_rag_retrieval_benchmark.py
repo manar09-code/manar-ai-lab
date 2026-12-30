@@ -28,7 +28,15 @@ class TestRetrievalBenchmark(unittest.TestCase):
 
         self.assertEqual(
             result,
-            {"source_hit": True, "first_expected_rank": 2},
+            {
+                "source_hit": True,
+                "first_expected_rank": 2,
+                "expected_source_count": 1,
+                "matched_source_count": 1,
+                "source_coverage": 1.0,
+                "all_expected_sources_found": True,
+                "missing_sources": [],
+            },
         )
 
     def test_benchmark_reports_source_hit_rate_and_mrr(self):
@@ -160,6 +168,69 @@ class TestRetrievalBenchmark(unittest.TestCase):
 
         self.assertTrue(result["source_hit"])
         self.assertEqual(result["first_expected_rank"], 1)
+
+
+    def test_evaluate_case_reports_partial_source_coverage(self):
+        case = {
+            "expected_sources": [
+                "lora_qlora.md",
+                "llm_inference.md",
+                "rag_systems.md",
+            ]
+        }
+        retrieved = [
+            {"rank": 1, "source": "lora_qlora.md"},
+            {"rank": 2, "source": "other.md"},
+            {"rank": 3, "source": "llm_inference.md"},
+        ]
+
+        result = evaluate_retrieval_case(case, retrieved)
+
+        self.assertTrue(result["source_hit"])
+        self.assertEqual(result["first_expected_rank"], 1)
+        self.assertEqual(result["expected_source_count"], 3)
+        self.assertEqual(result["matched_source_count"], 2)
+        self.assertAlmostEqual(result["source_coverage"], 2 / 3)
+        self.assertFalse(result["all_expected_sources_found"])
+        self.assertEqual(result["missing_sources"], ["rag_systems.md"])
+
+    def test_benchmark_reports_aggregate_source_coverage(self):
+        cases = [
+            {
+                "id": "complete",
+                "question": "question one",
+                "expected_sources": ["one.md", "two.md"],
+                "insufficient_evidence": False,
+            },
+            {
+                "id": "partial",
+                "question": "question two",
+                "expected_sources": ["three.md", "four.md", "five.md"],
+                "insufficient_evidence": False,
+            },
+        ]
+        retriever = FakeRetriever(
+            {
+                "question one": [
+                    {"rank": 1, "source": "one.md"},
+                    {"rank": 2, "source": "two.md"},
+                ],
+                "question two": [
+                    {"rank": 1, "source": "three.md"},
+                    {"rank": 2, "source": "other.md"},
+                ],
+            }
+        )
+
+        report = run_benchmark(cases, retriever)
+
+        self.assertEqual(report["expected_source_count"], 5)
+        self.assertEqual(report["matched_expected_sources"], 3)
+        self.assertAlmostEqual(report["source_coverage_rate"], 3 / 5)
+        self.assertEqual(report["complete_source_coverage_cases"], 1)
+        self.assertAlmostEqual(report["complete_source_coverage_rate"], 1 / 2)
+        self.assertAlmostEqual(report["cases"][0]["source_coverage"], 1.0)
+        self.assertAlmostEqual(report["cases"][1]["source_coverage"], 1 / 3)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

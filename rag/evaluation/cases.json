@@ -200,5 +200,39 @@
     "expected_sources": [],
     "expected_terms": [],
     "insufficient_evidence": true
+  },
+  {
+    "id": "multi-source-qlora-inference",
+    "question": "How does QLoRA reduce GPU memory requirements, and which metrics are used to measure LLM inference performance?",
+    "expected_sources": [
+      "lora_qlora.md",
+      "llm_inference.md"
+    ],
+    "expected_terms": [
+      "4-bit NF4",
+      "quantization",
+      "GPU memory",
+      "generation latency",
+      "tokens per second"
+    ],
+    "insufficient_evidence": false
+  },
+  {
+    "id": "multi-source-qlora-inference-rag",
+    "question": "What are the distinct roles of QLoRA, LLM inference, and RAG, and what are the main stages of a RAG pipeline?",
+    "expected_sources": [
+      "lora_qlora.md",
+      "llm_inference.md",
+      "rag_systems.md"
+    ],
+    "expected_terms": [
+      "4-bit NF4",
+      "GPU memory",
+      "input prompts",
+      "generation latency",
+      "embeddings",
+      "vector index"
+    ],
+    "insufficient_evidence": false
   }
 ]

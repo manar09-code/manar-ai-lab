@@ -21,8 +21,12 @@ def evaluate_retrieval_case(
     case: dict[str, Any],
     retrieved: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Return the first expected-source rank, if any."""
-    expected_sources = case.get("expected_sources", [])
+    """Evaluate expected-source retrieval and source coverage."""
+    expected_sources = list(dict.fromkeys(
+        source
+        for source in case.get("expected_sources", [])
+        if isinstance(source, str)
+    ))
 
     matching_ranks = [
         item["rank"]
@@ -33,9 +37,40 @@ def evaluate_retrieval_case(
         and item["source"] in expected_sources
     ]
 
+    retrieved_sources = {
+        item["source"]
+        for item in retrieved
+        if isinstance(item, dict)
+        and isinstance(item.get("source"), str)
+    }
+
+    matched_sources = [
+        source for source in expected_sources
+        if source in retrieved_sources
+    ]
+    missing_sources = [
+        source for source in expected_sources
+        if source not in retrieved_sources
+    ]
+
+    expected_source_count = len(expected_sources)
+    matched_source_count = len(matched_sources)
+    source_coverage = (
+        matched_source_count / expected_source_count
+        if expected_source_count
+        else 0.0
+    )
+
     return {
         "source_hit": bool(matching_ranks),
         "first_expected_rank": min(matching_ranks) if matching_ranks else None,
+        "expected_source_count": expected_source_count,
+        "matched_source_count": matched_source_count,
+        "source_coverage": source_coverage,
+        "all_expected_sources_found": (
+            expected_source_count > 0 and not missing_sources
+        ),
+        "missing_sources": missing_sources,
     }
 
 
@@ -98,6 +133,15 @@ def run_benchmark(
         details.append(detail)
 
     hits = sum(result["source_hit"] for result in answerable)
+    expected_source_count = sum(
+        result["expected_source_count"] for result in answerable
+    )
+    matched_expected_sources = sum(
+        result["matched_source_count"] for result in answerable
+    )
+    complete_source_coverage_cases = sum(
+        result["all_expected_sources_found"] for result in answerable
+    )
     reciprocal_ranks = [
         1 / result["first_expected_rank"]
         if result["first_expected_rank"] is not None
@@ -127,6 +171,19 @@ def run_benchmark(
         ),
         "source_hits": hits,
         "source_hit_rate": hits / len(answerable) if answerable else 0.0,
+        "expected_source_count": expected_source_count,
+        "matched_expected_sources": matched_expected_sources,
+        "source_coverage_rate": (
+            matched_expected_sources / expected_source_count
+            if expected_source_count
+            else 0.0
+        ),
+        "complete_source_coverage_cases": complete_source_coverage_cases,
+        "complete_source_coverage_rate": (
+            complete_source_coverage_cases / len(answerable)
+            if answerable
+            else 0.0
+        ),
         "mean_reciprocal_rank": (
             sum(reciprocal_ranks) / len(reciprocal_ranks)
             if reciprocal_ranks
@@ -181,6 +238,18 @@ def main() -> None:
         f"{report['answerable_cases']} "
         f"({report['source_hit_rate']:.1%})"
     )
+    print(
+        "Expected-source coverage: "
+        f"{report['matched_expected_sources']}/"
+        f"{report['expected_source_count']} "
+        f"({report['source_coverage_rate']:.1%})"
+    )
+    print(
+        "Cases with complete source coverage: "
+        f"{report['complete_source_coverage_cases']}/"
+        f"{report['answerable_cases']} "
+        f"({report['complete_source_coverage_rate']:.1%})"
+    )
     print(f"Mean reciprocal rank: {report['mean_reciprocal_rank']:.3f}")
     print(
         "Insufficient-evidence queries returning results: "
@@ -198,6 +267,14 @@ def main() -> None:
             rank = case["first_expected_rank"]
             print(f"  Expected source found: {'yes' if case['source_hit'] else 'NO'}")
             print(f"  First expected-source rank: {rank if rank is not None else 'not found'}")
+            print(
+                "  Source coverage: "
+                f"{case['matched_source_count']}/"
+                f"{case['expected_source_count']} "
+                f"({case['source_coverage']:.1%})"
+            )
+            if case["missing_sources"]:
+                print(f"  Missing sources: {', '.join(case['missing_sources'])}")
 
         for item in case["retrieved"]:
             score = item["score"]

@@ -344,5 +344,129 @@ class TestRAGRetrieval(unittest.TestCase):
         self.assertEqual(results[0]["rank"], 1)
         self.assertAlmostEqual(results[0]["score"], 0.9)
 
+
+    def test_retrieve_once_overfetches_candidates(self):
+        import numpy as np
+
+        retriever = Retriever.__new__(Retriever)
+        observed = {}
+
+        class FakeModel:
+            def encode(self, *args, **kwargs):
+                return np.array([[0.1, 0.2]], dtype="float32")
+
+        class FakeIndex:
+            ntotal = 10
+
+            def search(self, query_embedding, k):
+                observed["k"] = k
+                return (
+                    np.array([[0.9, 0.8, 0.7, 0.6, 0.5, 0.4]], dtype="float32"),
+                    np.array([[0, 1, 2, 3, 4, 5]], dtype="int64"),
+                )
+
+        retriever.model = FakeModel()
+        retriever.index = FakeIndex()
+        retriever.metadata = [
+            {
+                "source": f"doc_{i}.md",
+                "chunk_id": i,
+                "text": f"Evidence {i}.",
+            }
+            for i in range(6)
+        ]
+
+        results = retriever._retrieve_once(
+            "test query",
+            top_k=2,
+            similarity_threshold=0.30,
+        )
+
+        self.assertEqual(observed["k"], 6)
+        self.assertEqual(len(results), 2)
+
+    def test_retrieve_once_prioritizes_document_coverage(self):
+        import numpy as np
+
+        retriever = Retriever.__new__(Retriever)
+
+        class FakeModel:
+            def encode(self, *args, **kwargs):
+                return np.array([[0.1, 0.2]], dtype="float32")
+
+        class FakeIndex:
+            ntotal = 6
+
+            def search(self, query_embedding, k):
+                return (
+                    np.array([[0.95, 0.90, 0.85, 0.80, 0.70, 0.60]], dtype="float32"),
+                    np.array([[0, 1, 2, 3, 4, 5]], dtype="int64"),
+                )
+
+        retriever.model = FakeModel()
+        retriever.index = FakeIndex()
+        retriever.metadata = [
+            {"document_id": "doc-A", "source": "a.md", "chunk_id": 0, "text": "A first."},
+            {"document_id": "doc-A", "source": "a.md", "chunk_id": 1, "text": "A second."},
+            {"document_id": "doc-B", "source": "b.md", "chunk_id": 0, "text": "B first."},
+            {"document_id": "doc-A", "source": "a.md", "chunk_id": 2, "text": "A third."},
+            {"document_id": "doc-C", "source": "c.md", "chunk_id": 0, "text": "C first."},
+            {"document_id": "doc-D", "source": "d.md", "chunk_id": 0, "text": "D first."},
+        ]
+
+        results = retriever._retrieve_once(
+            "test query",
+            top_k=2,
+            similarity_threshold=0.30,
+        )
+
+        self.assertEqual(len(results), 2)
+        self.assertEqual(
+            {result["document_id"] for result in results},
+            {"doc-A", "doc-B"},
+        )
+
+    def test_retrieve_once_allows_multiple_chunks_from_same_document(self):
+        import numpy as np
+
+        retriever = Retriever.__new__(Retriever)
+
+        class FakeModel:
+            def encode(self, *args, **kwargs):
+                return np.array([[0.1, 0.2]], dtype="float32")
+
+        class FakeIndex:
+            ntotal = 6
+
+            def search(self, query_embedding, k):
+                return (
+                    np.array([[0.95, 0.90, 0.85, 0.80, 0.70, 0.60]], dtype="float32"),
+                    np.array([[0, 1, 2, 3, 4, 5]], dtype="int64"),
+                )
+
+        retriever.model = FakeModel()
+        retriever.index = FakeIndex()
+        retriever.metadata = [
+            {
+                "document_id": "doc-A",
+                "source": "a.md",
+                "chunk_id": i,
+                "text": f"Chunk {i}.",
+            }
+            for i in range(6)
+        ]
+
+        results = retriever._retrieve_once(
+            "test query",
+            top_k=3,
+            similarity_threshold=0.30,
+        )
+
+        self.assertEqual(len(results), 3)
+        self.assertEqual(
+            [result["chunk_id"] for result in results],
+            [0, 1, 2],
+        )
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
