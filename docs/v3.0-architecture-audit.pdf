@@ -1,0 +1,245 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 3318 >>
+stream
+0.12 0.20 0.32 rg
+BT /F2 9 Tf 48 754 Td (MANAR AI LAB  |  V3.0 ARCHITECTURE AUDIT) Tj ET
+0.78 0.82 0.87 RG 0.7 w 48 744 m 564 744 l S
+0.10 0.22 0.36 rg
+BT /F2 24 Tf 48 714 Td (MANAR AI LAB v3.0) Tj ET
+0.10 0.22 0.36 rg
+BT /F2 17 Tf 48 680 Td (Architecture and Reliability Audit) Tj ET
+0.35 0.40 0.47 rg
+BT /F1 8 Tf 48 650 Td (Audit date: December 30, 2026   |   Baseline: v2.0   |   Target release: January 25, 2027) Tj ET
+0.10 0.30 0.48 rg
+BT /F2 14 Tf 48 617 Td (1. Purpose) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 48 594 Td (This audit establishes the v2.0 architecture, identifies reliability limitations, and defines) Tj ET
+BT /F1 9.3 Tf 48 581 Td (the technical priorities for v3.0. The objective is to improve retrieval, evidence handling,) Tj ET
+BT /F1 9.3 Tf 48 568 Td (memory, and agent execution without compromising existing functionality.) Tj ET
+0.10 0.30 0.48 rg
+BT /F2 14 Tf 48 543 Td (2. Existing architecture) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 520 Td (- Agent orchestration: Qwen-based agent supporting direct responses, tool calls,) Tj ET
+BT /F1 9.3 Tf 58 507 Td (sequential execution, and conversation history.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 490 Td (- Tool policy: deterministic rules for identifying required tools and execution) Tj ET
+BT /F1 9.3 Tf 58 477 Td (sequences.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 460 Td (- Tool registry: tool registration, basic argument checks, and execution.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 443 Td (- RAG retrieval: FAISS semantic retrieval, query expansion, keyword fallback, and) Tj ET
+BT /F1 9.3 Tf 58 430 Td (evidence filtering.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 413 Td (- Evidence validation: structural validation of retrieved evidence and metadata.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 396 Td (- Citation validation: checks whether answers reference retrieved sources.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 379 Td (- Conversation memory: persistent conversation storage and recent-message history.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 362 Td (- Evaluation: retrieval, answer-term, citation, abstention, and generation metrics.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 345 Td (- Interfaces: FastAPI backend and Streamlit chat interface.) Tj ET
+0.10 0.30 0.48 rg
+BT /F2 14 Tf 48 323 Td (3. Baseline results) Tj ET
+0.16 0.24 0.34 rg
+BT /F2 10.5 Tf 48 298 Td (Automated tests) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 48 282 Td (286 tests passed and 95 subtests passed.) Tj ET
+0.16 0.24 0.34 rg
+BT /F2 10.5 Tf 48 260 Td (Retrieval benchmark) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 244 Td (- Answerable cases: 17.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 227 Td (- Expected-source hits: 17/17 \(100%\).) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 210 Td (- Mean reciprocal rank: 1.000.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 193 Td (- Insufficient-evidence cases: 5; queries returning results: 0/5.) Tj ET
+0.35 0.40 0.47 rg
+BT /F1 8.5 Tf 48 176 Td (These results describe a small curated evaluation dataset. They do not establish broad) Tj ET
+BT /F1 8.5 Tf 48 164 Td (retrieval accuracy or semantic correctness.) Tj ET
+0.78 0.82 0.87 RG 0.7 w 48 38 m 564 38 l S
+0.40 0.44 0.50 rg BT /F1 8 Tf 48 23 Td (Manar AI Lab v3.0 - Internal engineering document) Tj ET
+0.40 0.44 0.50 rg BT /F1 8 Tf 540 23 Td (1) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 3996 >>
+stream
+0.12 0.20 0.32 rg
+BT /F2 9 Tf 48 754 Td (MANAR AI LAB  |  V3.0 ARCHITECTURE AUDIT) Tj ET
+0.78 0.82 0.87 RG 0.7 w 48 744 m 564 744 l S
+0.10 0.30 0.48 rg
+BT /F2 14 Tf 48 709 Td (4. Strengths) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 686 Td (- Deterministic tool policies provide a safety layer around model decisions.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 669 Td (- Tool execution is constrained by call limits and duplicate-call prevention.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 652 Td (- RAG evidence is validated before use.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 635 Td (- Retrieval supports semantic search and keyword fallback.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 618 Td (- Citation and abstention behavior have dedicated regression coverage.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 601 Td (- Real retrieval tests complement mocked unit tests.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 584 Td (- Existing functionality has a substantial automated test suite.) Tj ET
+0.10 0.30 0.48 rg
+BT /F2 14 Tf 48 562 Td (5. Identified limitations) Tj ET
+0.16 0.24 0.34 rg
+BT /F2 10.5 Tf 48 537 Td (5.1 Tool validation) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 48 521 Td (The registry validates basic argument types, required arguments, and unexpected arguments. It) Tj ET
+BT /F1 9.3 Tf 48 508 Td (does not fully enforce JSON Schema constraints such as nested structures, enumerations, and) Tj ET
+BT /F1 9.3 Tf 48 495 Td (numeric restrictions.) Tj ET
+0.16 0.24 0.34 rg
+BT /F2 10.5 Tf 48 473 Td (5.2 Multi-document evidence) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 48 457 Td (The current benchmark primarily evaluates expected-source retrieval. It does not sufficiently) Tj ET
+BT /F1 9.3 Tf 48 444 Td (establish whether multiple retrieved documents collectively contain all evidence required to) Tj ET
+BT /F1 9.3 Tf 48 431 Td (answer a question.) Tj ET
+0.16 0.24 0.34 rg
+BT /F2 10.5 Tf 48 409 Td (5.3 Citation verification) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 48 393 Td (Citation checks establish whether a cited source was retrieved. They do not establish whether) Tj ET
+BT /F1 9.3 Tf 48 380 Td (that source supports the associated factual claim.) Tj ET
+0.16 0.24 0.34 rg
+BT /F2 10.5 Tf 48 358 Td (5.4 Answer evaluation) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 48 342 Td (Expected-term matching is a diagnostic proxy. An answer may contain all expected terms and) Tj ET
+BT /F1 9.3 Tf 48 329 Td (still be incorrect. An empty expected-term list also passes the term check, so answerable) Tj ET
+BT /F1 9.3 Tf 48 316 Td (evaluation cases should be validated for completeness.) Tj ET
+0.16 0.24 0.34 rg
+BT /F2 10.5 Tf 48 294 Td (5.5 Abstention evaluation) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 48 278 Td (Abstention detection relies on predefined phrases. It checks refusal wording rather than) Tj ET
+BT /F1 9.3 Tf 48 265 Td (independently determining whether the available evidence was insufficient.) Tj ET
+0.16 0.24 0.34 rg
+BT /F2 10.5 Tf 48 243 Td (5.6 Evidence metadata) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 48 227 Td (Evidence validation is already implemented, but additional malformed metadata and consistency) Tj ET
+BT /F1 9.3 Tf 48 214 Td (cases should be tested.) Tj ET
+0.16 0.24 0.34 rg
+BT /F2 10.5 Tf 48 192 Td (5.7 Conversation memory) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 48 176 Td (The agent currently passes a limited recent-message history. It does not select historical) Tj ET
+BT /F1 9.3 Tf 48 163 Td (context according to relevance to the current task.) Tj ET
+0.16 0.24 0.34 rg
+BT /F2 10.5 Tf 48 141 Td (5.8 Agent orchestration) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 48 125 Td (The execution workflow contains multiple responsibilities in a concentrated method. Further) Tj ET
+BT /F1 9.3 Tf 48 112 Td (modularization will help support a more explicit planning and execution loop.) Tj ET
+0.78 0.82 0.87 RG 0.7 w 48 38 m 564 38 l S
+0.40 0.44 0.50 rg BT /F1 8 Tf 48 23 Td (Manar AI Lab v3.0 - Internal engineering document) Tj ET
+0.40 0.44 0.50 rg BT /F1 8 Tf 540 23 Td (2) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 3370 >>
+stream
+0.12 0.20 0.32 rg
+BT /F2 9 Tf 48 754 Td (MANAR AI LAB  |  V3.0 ARCHITECTURE AUDIT) Tj ET
+0.78 0.82 0.87 RG 0.7 w 48 744 m 564 744 l S
+0.10 0.30 0.48 rg
+BT /F2 14 Tf 48 709 Td (6. v3.0 priorities) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 686 Td (- HIGH - Multi-document retrieval and evidence completeness.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 669 Td (- HIGH - Stronger tool argument and schema validation.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 652 Td (- HIGH - Claim-to-evidence verification.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 635 Td (- MEDIUM - Evidence metadata hardening.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 618 Td (- MEDIUM - Evaluation dataset validation and stronger metrics.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 601 Td (- MEDIUM - Relevance-based conversation memory.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 584 Td (- LATER - Modular agent execution and verification loop.) Tj ET
+0.10 0.30 0.48 rg
+BT /F2 14 Tf 48 562 Td (7. Proposed v3.0 architecture) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 539 Td (1. Task planning.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 522 Td (2. Tool selection and validated execution.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 505 Td (3. Evidence collection and management.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 488 Td (4. Grounded answer generation.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 471 Td (5. Independent answer verification.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 454 Td (6. Relevant conversation-memory retrieval.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 48 437 Td (The LLM must not be the sole authority for verifying its own output. Retrieved evidence, tool) Tj ET
+BT /F1 9.3 Tf 48 424 Td (execution results, and validation results should remain independently identifiable.) Tj ET
+0.10 0.30 0.48 rg
+BT /F2 14 Tf 48 399 Td (8. Development constraints) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 376 Td (- Preserve v2.0 functionality.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 359 Td (- Keep the system compatible with local development.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 342 Td (- Avoid paid GPU infrastructure.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 325 Td (- Use Qwen3-0.6B for local development and evaluation where appropriate.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 308 Td (- Maintain automated regression tests.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 58 291 Td (- Avoid claiming production readiness or broad model accuracy based on small curated) Tj ET
+BT /F1 9.3 Tf 58 278 Td (benchmarks.) Tj ET
+0.10 0.30 0.48 rg
+BT /F2 14 Tf 48 256 Td (9. Audit conclusion) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 48 233 Td (v2.0 provides a functional foundation with substantial automated coverage, deterministic tool) Tj ET
+BT /F1 9.3 Tf 48 220 Td (policies, FAISS retrieval, evidence validation, and citation handling.) Tj ET
+0.14 0.17 0.21 rg
+BT /F1 9.3 Tf 48 200 Td (v3.0 should focus on improving evidence completeness, validation, memory relevance, and) Tj ET
+BT /F1 9.3 Tf 48 187 Td (execution architecture. The goal is a more reliable and demonstrable agent system, not an) Tj ET
+BT /F1 9.3 Tf 48 174 Td (unsupported claim of fully autonomous or production-ready intelligence.) Tj ET
+0.78 0.82 0.87 RG 0.7 w 48 38 m 564 38 l S
+0.40 0.44 0.50 rg BT /F1 8 Tf 48 23 Td (Manar AI Lab v3.0 - Internal engineering document) Tj ET
+0.40 0.44 0.50 rg BT /F1 8 Tf 540 23 Td (3) Tj ET
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000127 00000 n 
+0000000197 00000 n 
+0000000272 00000 n 
+0000000408 00000 n 
+0000003777 00000 n 
+0000003913 00000 n 
+0000007960 00000 n 
+0000008097 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+11519
+%%EOF
