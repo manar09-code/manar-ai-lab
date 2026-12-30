@@ -197,6 +197,61 @@ class TestRagEvidence(unittest.TestCase):
 
                 with self.assertRaisesRegex(ValueError, "invalid page number"):
                     validate_evidence_records([invalid_record])
+    def test_rejects_non_sequential_ranks(self):
+        record = {
+            "rank": 2,
+            "score": 0.9,
+            "source": "a.md",
+            "chunk_id": 0,
+            "text": "Evidence.",
+        }
+        with self.assertRaisesRegex(ValueError, "sequential rank"):
+            validate_evidence_records([record])
+
+    def test_rejects_duplicate_chunk_ids(self):
+        record = {
+            "rank": 1,
+            "score": 0.9,
+            "source": "a.md",
+            "chunk_id": 0,
+            "text": "Evidence.",
+        }
+        with self.assertRaisesRegex(ValueError, "duplicate chunk ID"):
+            validate_evidence_records([record, {**record, "rank": 2}])
+
+    def test_rejects_malformed_document_types(self):
+        for invalid_type in ([], {}, 123, True):
+            record = {
+                "rank": 1,
+                "score": 0.9,
+                "source": "report.pdf",
+                "chunk_id": 0,
+                "document_type": invalid_type,
+                "text": "Evidence.",
+            }
+            with self.subTest(document_type=invalid_type):
+                with self.assertRaisesRegex(ValueError, "unsupported document type"):
+                    validate_evidence_records([record])
+    def test_enforces_document_page_consistency(self):
+        record = {
+            "rank": 1,
+            "score": 0.9,
+            "source": "report.pdf",
+            "chunk_id": 0,
+            "document_type": "pdf",
+            "text": "Evidence.",
+        }
+        with self.assertRaisesRegex(ValueError, "page number for PDF"):
+            validate_evidence_records([record])
+
+        txt_record = {
+            **record,
+            "source": "notes.txt",
+            "document_type": "txt",
+            "page_number": None,
+        }
+        self.assertEqual(len(validate_evidence_records([txt_record])), 1)
+
 class TestCalculator(unittest.TestCase):
     def test_calculation(self):
         self.assertEqual(calculate("12 * 5"), 60)

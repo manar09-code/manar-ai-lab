@@ -1,4 +1,3 @@
-
 import math
 from typing import Any
 
@@ -12,6 +11,7 @@ def validate_evidence_records(records: Any) -> list[dict[str, Any]]:
         raise ValueError("Retriever must return a list of evidence records.")
 
     evidence = []
+    seen_chunk_ids = set()
 
     for position, record in enumerate(records, start=1):
         if not isinstance(record, dict):
@@ -20,9 +20,9 @@ def validate_evidence_records(records: Any) -> list[dict[str, Any]]:
             )
 
         rank = record.get("rank")
-        if isinstance(rank, bool) or not isinstance(rank, int) or rank < 1:
+        if isinstance(rank, bool) or not isinstance(rank, int) or rank != position:
             raise ValueError(
-                f"Evidence record {position} must have a positive integer rank."
+                f"Evidence record {position} must have sequential rank {position}."
             )
 
         score = record.get("score")
@@ -59,6 +59,12 @@ def validate_evidence_records(records: Any) -> list[dict[str, Any]]:
                 f"Evidence record {position} must have a non-negative integer chunk ID."
             )
 
+        if chunk_id in seen_chunk_ids:
+            raise ValueError(
+                f"Evidence record {position} has a duplicate chunk ID."
+            )
+        seen_chunk_ids.add(chunk_id)
+
         text = record.get("text")
         if not isinstance(text, str) or not text.strip():
             raise ValueError(
@@ -83,7 +89,10 @@ def validate_evidence_records(records: Any) -> list[dict[str, Any]]:
 
         document_type = record.get("document_type")
         if document_type is not None:
-            if document_type not in SUPPORTED_DOCUMENT_TYPES:
+            if (
+                not isinstance(document_type, str)
+                or document_type not in SUPPORTED_DOCUMENT_TYPES
+            ):
                 raise ValueError(
                     f"Evidence record {position} has an unsupported document type."
                 )
@@ -111,9 +120,19 @@ def validate_evidence_records(records: Any) -> list[dict[str, Any]]:
                 raise ValueError(
                     f"Evidence record {position} has an invalid page number."
                 )
+
+        if document_type == "pdf" and page_number is None:
+            raise ValueError(
+                f"Evidence record {position} must have a page number for PDF evidence."
+            )
+
+        if document_type in {"markdown", "txt"} and page_number is not None:
+            raise ValueError(
+                f"Evidence record {position} cannot have a page number for {document_type} evidence."
+            )
+
+        if "page_number" in record:
             normalized["page_number"] = page_number
-        elif "page_number" in record:
-            normalized["page_number"] = None
 
         evidence.append(normalized)
 
